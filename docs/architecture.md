@@ -290,3 +290,88 @@ exactly these folder names, numbers and titles.
 
 **travel-itinerary** (`apps/travel`): the first app. Its blocks are covered by block-contract; it adds no
 properties of its own.
+
+## 13. Module seams (who exports what)
+
+Theme: an app's theme is `apps/<app>/theme.css` (CSS custom properties and fonts), imported by the app layout
+after the skeleton tokens. `defineApp` has no theme option.
+
+### Server (`@collarbone/skeleton/agent`, server only)
+
+```ts
+installCollarbone(app: AppConfig): void      // called from the app's instrumentation.ts; stores the app and the
+                                             // model registry on globalThis so "use step" code can reach them
+createWorkspaceApi(app: AppConfig): {
+  routes: {
+    messages: { POST }                       // app/api/chats/[chatId]/messages/route.ts
+    stream:   { GET }                        // app/api/chats/[chatId]/stream/route.ts
+    stop:     { POST }                       // app/api/chats/[chatId]/stop/route.ts
+    doc:      { GET }                        // app/api/docs/[docId]/route.ts        ?since=<seq> returns log entries
+    ops:      { POST }                       // app/api/docs/[docId]/ops/route.ts    human submissions (actor set here)
+    files:    { POST, GET }                  // app/api/files/route.ts and app/api/files/[fileId]/route.ts
+  }
+  listWorkspaces(): Promise<WorkspaceSummary[]>
+  createWorkspace(input?: { title?: string }): Promise<{ docId: string; chatId: string }>
+  loadWorkspace(docId: string): Promise<WorkspaceSnapshot | null>
+}
+interface WorkspaceSnapshot { doc: Doc; chatId: string; messages: ChatMessage[]; activeRunId: string | null }
+```
+
+The app holds one module `apps/<app>/collarbone.server.ts` (`export const api = createWorkspaceApi(app)`); every
+route file is a one-line re-export from it. The workflow function never imports the app config or a block file
+(React must not enter the workflow bundle): a step returns the system prompt and the tool input schemas as JSON
+Schema, the workflow builds the tools from those, and every tool body is a step that reaches the registry through
+the installed app.
+
+### Browser data layer (`@collarbone/skeleton/client`)
+
+```ts
+useChatSession(opts: { chatId: string; initialMessages: ChatMessage[]; resume: boolean }): ChatSession
+interface ChatSession {
+  messages: ChatMessage[]                 // UI messages; tool parts carry the partial input while it streams
+  status: 'idle' | 'submitted' | 'streaming' | 'reconnecting' | 'offline' | 'error'
+  error: string | null
+  send(input: { text: string; fileIds?: string[] }): Promise<void>
+  stop(): Promise<void>
+  subscribeDocOps(listener: (entry: Applied) => void): () => void   // every data-doc-op, also when replayed
+}
+
+useDocumentSession(opts: { initialDoc: Doc; registry: Registry; chat: ChatSession }): DocumentSession
+interface DocumentSession {
+  doc: Doc                                // the client's view: server state plus unsent human edits
+  ghosts: Ghost[]                         // from partial tool inputs; never part of doc
+  lockedIds: ReadonlySet<BlockId>
+  dirtyIds: ReadonlySet<BlockId>
+  saveState: 'saved' | 'saving' | 'offline' | 'error'
+  editLocal(blocks: BlockContent[]): void // the editor reports the person's current blocks
+  flush(): Promise<void>
+}
+interface Ghost { id: BlockId; toolCallId: string; index: number; type: string; data: unknown; complete: boolean; after: BlockId | null }
+```
+
+`useChatSession` belongs to the agent runtime; `useDocumentSession` and everything in `editor/` belong to the
+editor. The editor flushes human edits before `send`.
+
+### Components
+
+- `@collarbone/skeleton/editor`: `<DocumentEditor session={DocumentSession} registry={...} view="desktop" | "mobile" />`.
+  It implements `BlockEdit` (`edit.set`, `edit.text`) for custom blocks.
+- `@collarbone/skeleton/print`: `<DocumentView doc registry mode="read" | "print" />` (no BlockNote), `print.css`,
+  `createPrintApi(app)` with `routes.pdf.GET`, and page components for the read and print pages.
+- `@collarbone/skeleton/ui`: `tokens.css`, `<Workspace app snapshot />` (the two-pane page: chat, dock, view
+  switch; it composes the sessions, the editor and the PDF view), `<Home app workspaces />`, and the chat parts.
+
+### Mock model (`@collarbone/skeleton/testing`)
+
+```ts
+defineMockScript(name: string, turns: MockTurn[]): MockScript       // registered by name; AGENT_MODEL=mock:<name>
+type MockTurn = MockStep[]                                         // turn i answers the i-th user message
+type MockStep =
+  | { say: string; chunkMs?: number }
+  | { tool: 'write_blocks' | 'update_block' | 'remove_block' | 'move_block' | 'read_document';
+      input: unknown | ((ctx: { outline: OutlineItem[] }) => unknown); chunkMs?: number }
+  | { wait: number }
+```
+
+The mock streams tool input in small chunks with `chunkMs` between them, so ghosts, reloads mid-stream and
+edits during a write can be tested without a model.
