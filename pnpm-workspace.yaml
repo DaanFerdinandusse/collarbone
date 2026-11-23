@@ -1,0 +1,11 @@
+packages:
+  - skeleton
+  - apps/*
+
+# pnpm 10 blocks dependency build scripts by default; allow the ones the stack needs.
+onlyBuiltDependencies:
+  - "@swc/core"
+  - cbor-extract
+  - esbuild
+  - sharp
+  - unrs-resolver

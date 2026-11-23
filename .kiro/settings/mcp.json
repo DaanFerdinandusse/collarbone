@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.7.3"],
+      "disabled": false,
+      "autoApprove": ["resolve-library-id", "query-docs"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.86", "--headless", "--isolated", "--caps=pdf"],
+      "disabled": false,
+      "autoApprove": ["browser_snapshot", "browser_take_screenshot", "browser_console_messages", "browser_network_requests"]
+    }
+  }
+}

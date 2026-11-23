@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* The skeleton ships the shell, chat and block renders; Tailwind must scan its source too. */
+@source "../../../skeleton/src";
+@source "../blocks";

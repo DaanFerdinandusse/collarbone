@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Stop gate: typecheck and fast tests must be green",
+      "description": "When Kiro ends a turn, run pnpm typecheck and pnpm test. On failure (exit 1, failures on stderr) Kiro keeps working. Loop cap: after 3 consecutive failing stops in one session the gate exits 0 and says it gave up. Observed in kiro-cli 3.5.0: the CLI itself re-runs Stop hooks at most once per turn; the cap protects the IDE. Command action (no credits).",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/stop-gate.mjs"
+      },
+      "timeout": 600
+    }
+  ]
+}

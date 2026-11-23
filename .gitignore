@@ -9,5 +9,5 @@ node_modules/
 test-results/
 playwright-report/
 .DS_Store
-app/.well-known/workflow/
+**/app/.well-known/workflow/
 .claude/
