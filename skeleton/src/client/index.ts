@@ -1,2 +1,3 @@
-// Filled by the client engineer: chat session hook and document session hook (ops in, ops out).
-export {};
+// The browser data layer. The types are fixed by docs/architecture.md, section 13.
+// use-chat-session.ts is written by the agent runtime engineer, use-document-session.ts by the editor engineer.
+export type * from "./types"
