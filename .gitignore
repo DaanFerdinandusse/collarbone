@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.collarbone/
+.workflow-data/
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+test-results/
+playwright-report/
+.DS_Store
+app/.well-known/workflow/
+.claude/
