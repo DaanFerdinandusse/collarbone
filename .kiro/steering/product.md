@@ -5,8 +5,8 @@ inclusion: always
 
 Collarbone is an MIT template for web apps where an AI agent and a person make **one document together**.
 Agent chat on the left, the document on the right, with a Desktop / Mobile / PDF view switch.
-The first app is a travel itinerary (`apps/travel`); later apps (solar proposal, contractor quote) are built
-on the same skeleton by adding blocks.
+The first app is Tidewell, a travel itinerary app (`apps/travel`); later apps (solar proposal, contractor quote)
+are built on the same skeleton by adding blocks, starting from `pnpm new:app <name>`.
 
 ## Why it exists
 
@@ -39,7 +39,7 @@ editing, shared undo. Do not build them and do not write copy that implies them.
 
 ## For a new profession you only add blocks
 
-An app is a config file, a theme and a handful of block files. The skeleton stays untouched.
-See the `new-app` steering file and `docs/adding-a-block.md`.
+An app is a config file, a theme and a handful of block files, plus the thin scaffold `pnpm new:app` generates.
+The skeleton stays untouched. See the `new-app` steering file and `docs/adding-a-block.md`.
 
 The full contract: #[[file:docs/architecture.md]]

@@ -34,8 +34,9 @@ if (!hit) process.exit(0)
 
 process.stderr.write(
   `Blocked: ${hit} is inside skeleton/.\n` +
-    'Collarbone apps are built from blocks and config only: apps/<app>/blocks/*.tsx, apps/<app>/collarbone.config.ts ' +
-    'and apps/<app>/theme.css. The skeleton stays untouched.\n' +
+    'Collarbone apps are built inside apps/<app>/ only: blocks in apps/<app>/blocks/, apps/<app>/collarbone.config.ts, ' +
+    'apps/<app>/theme.css, the fonts in apps/<app>/app/layout.tsx and the mock scripts in apps/<app>/mock/. ' +
+    'The skeleton stays untouched.\n' +
     'Do not work around this in the app. If the app really needs something the skeleton lacks, stop and tell the ' +
     'person: name the missing extension point and propose the smallest change, with its test. Only the person can ' +
     'allow skeleton edits, by restarting Kiro with COLLARBONE_EDIT_SKELETON=1.\n',

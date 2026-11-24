@@ -39,13 +39,16 @@ collarbone/
 ```
 
 **Rule: an app is a config file, a theme and a handful of block files.** Everything else is the skeleton.
-App route files are one-line re-exports of skeleton handlers and pages. If building an app needs a change in
+App route and page files are thin: API routes re-export one skeleton handler each, the read, print and PDF files
+call `createPrintApi(app)`, and the workspace page needs one client wrapper (section 13). If building an app needs a change in
 `skeleton/`, that is a skeleton bug or a missing extension point: name it, do not work around it in the app.
+`pnpm new:app <name>` copies the thin scaffold from `apps/travel` and generates the app's config, theme, one
+example block and a mock script (`scripts/new-app.mjs`).
 
 ## 3. Stack (exact pins; upgrade the AI packages only as one set)
 
 pnpm 10.28.0 workspaces (no turborepo), Node >= 22.13, TypeScript strict.
-`ai` 7.0.180, `@ai-sdk/workflow` 2.0.112, `@ai-sdk/react` 4.0.185, `@ai-sdk/anthropic` 4.0.107, `workflow` 5.7.2,
+`ai` 7.0.180, `@ai-sdk/workflow` 2.0.112, `@ai-sdk/react` 4.0.185, `@ai-sdk/anthropic` 4.0.107, `@ai-sdk/openai` 4.0.122, `workflow` 5.7.2,
 `next` 16.4.6, `react`/`react-dom` 19.3.1, `@blocknote/core|react|mantine` 0.57.0, `zod` 4.6.7,
 `drizzle-orm` 0.45.4, `drizzle-kit` 0.31.11, `@neondatabase/serverless` 1.2.1, `@electric-sql/pglite` 0.5.17,
 `tailwindcss` 4.3.5, `vitest` 5.1.1, `fast-check` 4.11.0, `@fast-check/vitest` 0.5.0, `@playwright/test` 1.65.1,
@@ -93,6 +96,9 @@ interface Applied { seq: number; opId: string; actor: 'agent' | 'human'; ops: Op
   outline). A human insert after an unknown id goes to the end: a person's typing is never dropped.
 - **Idempotent.** A submission whose `opId` is already in the log returns the stored result (promise 3).
 - Block ids are unique; an insert with an existing id is rejected.
+
+A document's display name (home page, workspace bar, read page, PDF file name) is `documentTitle(doc)`: its own
+title, or else the first heading or custom block `title` field.
 
 `replay(doc, applied[])` on the client applies log entries by `seq`: entries with `seq <= doc.seq` are skipped,
 so replaying a stream from the start after a reload changes nothing twice.
@@ -144,7 +150,8 @@ export default defineBlock({
   agent's system prompt (`title`, `whenToUse`, `avoidWhen`), the insert menu, the read and print renders, and the
   **block contract tests** (section 9), which run over every registered block's fixtures with no test file per block.
 - An app registers blocks in `collarbone.config.ts`:
-  `defineApp({ name, agent: { role, instructions }, blocks: [cover, dayHeader, stay, ...], theme })`.
+  `defineApp({ name, tagline?, agent: { role, instructions, starters? }, blocks: [cover, dayHeader, stay, ...] })`.
+  The theme is `apps/<app>/theme.css` (section 13); `tagline` and `starters` feed the home page and the empty chat.
 
 ## 6. The agent runtime (durable, resumable, serverless)
 
@@ -162,7 +169,9 @@ See `skeleton/src/agent/README.md` for the runtime invariants.
   exactly once, by the workflow, with a deterministic id.
 - **Stop.** A hook resumes the workflow, which aborts the model and saves the partial reply; a cancel fallback
   follows. One turn per chat at a time (409 otherwise).
-- **Model.** `AGENT_MODEL` (default `claude-opus-5-5`) with `ANTHROPIC_API_KEY`. `AGENT_MODEL=mock:<script>` selects
+- **Model.** `AGENT_PROVIDER` chooses the provider: `anthropic` (default, `ANTHROPIC_API_KEY`, model `claude-opus-5-5`),
+  `openai` (`OPENAI_API_KEY`) or `codex` (a ChatGPT subscription through the Codex CLI's sign-in, set up with
+  `pnpm codex:connect [app]`); `AGENT_MODEL` names the model. `AGENT_MODEL=mock:<script>` selects
   a scripted model from `skeleton/src/testing` that plays a fixed sequence of text and tool calls with delays;
   all automated tests use it, so they need no key and are deterministic.
 
@@ -173,9 +182,10 @@ See `skeleton/src/agent/README.md` for the runtime invariants.
 | `write_blocks` | `{ after: id \| null, blocks: [{ type, ...data }] }` (1 to 4 blocks per call) | insert ops |
 | `update_block` | `{ id, data }` | update op with `expectedV` = the revision the agent last saw |
 | `remove_block` / `move_block` | `{ id }` / `{ id, after }` | remove / move op |
-| `read_document` | `{}` | outline with ids, types, revisions and a short text of each block |
+| `read_document` | `{}` | outline with ids, types, revisions and a short text of each block, plus every block's full data |
 
-Each tool body is a step: it calls `submitOps` and then writes one transient data part per accepted submission to
+Each tool body is a step: it calls `submitOps` and then writes one transient data part per submission (also when
+every op was rejected) to
 the run's stream: `{ type: 'data-doc-op', id: opId, data: Applied, transient: true }`. The tool result tells the
 agent what was accepted and what was rejected and why, including the person's current version on a conflict.
 The runtime tracks the revisions the agent has seen (from tool results and `read_document`). Before each step,
@@ -204,6 +214,10 @@ The runtime tracks the revisions the agent has seen (from tool results and `read
   is not applied to the editor; the pending human op settles it on the server (the person wins), and the client
   then takes the server's block. The caret and scroll position are preserved across every programmatic write
   (promise 4).
+- **Quiet editing.** A custom block marks the seats of its empty optional fields `data-edit-only` and controls laid
+  over content `data-edit-overlay`; the editor shows them only while the person works in that block
+  (`docs/adding-a-block.md` section 7). A click or a keystroke in the document holds the follow camera; the
+  "Jump to latest" pill brings it back.
 - Not in scope, and never to be claimed: character-level merging inside one paragraph, several people at once,
   presence of other people, offline editing, shared undo.
 
@@ -221,7 +235,7 @@ The runtime tracks the revisions the agent has seen (from tool results and `read
 
 | Kind | Where | Runs |
 |---|---|---|
-| Property tests (fast-check, numRuns >= 100) | `skeleton/src/**/*.property.test.ts` | `pnpm test` |
+| Property tests (fast-check, numRuns >= 100) | `skeleton/src/**/*.property.test.ts` (block contract: `skeleton/src/blocks/contract/`; PDF: `*.property.pdf.test.ts`) | `pnpm test` (block contract: `pnpm test:blocks`; PDF: `pnpm test:pdf`) |
 | Unit tests | `*.test.ts(x)` next to the code | `pnpm test` |
 | Block contract tests (every registered block, every fixture) | `skeleton/src/blocks/contract/` | `pnpm test:blocks` (needs a browser) |
 | PDF tests (mupdf reads the produced file) | `skeleton/src/print/` | `pnpm test:pdf` |
@@ -232,8 +246,8 @@ the spec. Property-test tasks in `tasks.md` are required tasks (no `*`).
 
 Block contract tests, for each block and fixture: the schema parses the fixture; the render shows no horizontal
 overflow at 390px and at 1024px, also with very long words; `read` and `print` modes show no placeholder text and
-no empty field; a `keepTogether` block sits on one PDF page in a document of random length; desktop, mobile and
-print show the same text content.
+no empty field; desktop, mobile and print show the same text content. The PDF tests check that a `keepTogether`
+block sits on one PDF page in a document of random length.
 
 ## 10. Design
 
@@ -246,7 +260,9 @@ possible, raw JSON on screen.
 
 ## 11. Environment
 
-`ANTHROPIC_API_KEY`, `AGENT_MODEL` (optional), `DATABASE_URL` (optional locally), `PDF_CHROME_PATH` (optional).
+`AGENT_PROVIDER` (optional, default `anthropic`), `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, or for `codex`
+`CODEX_AUTH_FILE` (or `CODEX_AUTH_JSON`) and `CODEX_TOKEN_KEY`; `AGENT_MODEL` (optional), `DATABASE_URL` (optional
+locally), `PDF_CHROME_PATH` (optional).
 On Vercel: enable "Automatically expose System Environment Variables"; set the app's Root Directory to
 `apps/<app>`; the stream route is the only one with `supportsCancellation`.
 
@@ -309,6 +325,8 @@ createWorkspaceApi(app: AppConfig): {
     doc:      { GET }                        // app/api/docs/[docId]/route.ts        ?since=<seq> returns log entries
     ops:      { POST }                       // app/api/docs/[docId]/ops/route.ts    human submissions (actor set here)
     files:    { POST, GET }                  // app/api/files/route.ts and app/api/files/[fileId]/route.ts
+    chat:     { GET }                        // app/api/chats/[chatId]/route.ts       the healed chat snapshot
+    workspaces: { POST }                     // app/api/workspaces/route.ts           a document and its chat (scripts, e2e)
   }
   listWorkspaces(): Promise<WorkspaceSummary[]>
   createWorkspace(input?: { title?: string }): Promise<{ docId: string; chatId: string }>
@@ -318,7 +336,8 @@ interface WorkspaceSnapshot { doc: Doc; chatId: string; messages: ChatMessage[];
 ```
 
 The app holds one module `apps/<app>/collarbone.server.ts` (`export const api = createWorkspaceApi(app)`); every
-route file is a one-line re-export from it. The workflow function never imports the app config or a block file
+API route file is a one-line re-export from it (the read, print and PDF files call `createPrintApi(app)`; the
+workspace page renders a `"use client"` wrapper that passes the config to `<Workspace>`). The workflow function never imports the app config or a block file
 (React must not enter the workflow bundle): a step returns the system prompt and the tool input schemas as JSON
 Schema, the workflow builds the tools from those, and every tool body is a step that reaches the registry through
 the installed app.
@@ -359,12 +378,15 @@ editor. The editor flushes human edits before `send`.
 - `@collarbone/skeleton/print`: `<DocumentView doc registry mode="read" | "print" />` (no BlockNote), `print.css`,
   `createPrintApi(app)` with `routes.pdf.GET`, and page components for the read and print pages.
 - `@collarbone/skeleton/ui`: `tokens.css`, `<Workspace app snapshot />` (the two-pane page: chat, dock, view
-  switch; it composes the sessions, the editor and the PDF view), `<Home app workspaces />`, and the chat parts.
+  switch; it composes the sessions, the editor and the PDF view), `<Home app workspaces create />`, and the chat parts.
 
 ### Mock model (`@collarbone/skeleton/testing`)
 
 ```ts
-defineMockScript(name: string, turns: MockTurn[]): MockScript       // registered by name; AGENT_MODEL=mock:<name>
+defineMockScript(name: string, turns: MockTurn[], options?: { byMessage?: Record<string, MockTurn> }): MockScript
+                                                                   // registered by name; AGENT_MODEL=mock:<name>
+                                                                   // byMessage: a user message with exactly that
+                                                                   // text plays its own turn (test scenarios)
 type MockTurn = MockStep[]                                         // turn i answers the i-th user message
 type MockStep =
   | { say: string; chunkMs?: number }

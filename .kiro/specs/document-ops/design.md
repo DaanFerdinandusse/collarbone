@@ -45,48 +45,78 @@ interface Applied { seq: number; opId: string; actor: 'agent' | 'human'; ops: Op
 ### Component 2: `applyOps` and `commitSubmission` (`skeleton/src/doc/ops.ts`)
 
 ```ts
-type RejectReason = 'invalid-data' | 'unknown-type' | 'ghost-id' | 'duplicate-id' | 'not-found' | 'conflict' | 'anchor-missing'
-interface Rejection { index: number; op: Op; reason: RejectReason; message: string; current?: Block; outline?: OutlineItem[] }
-function applyOps(doc: Doc, submission: Submission, registry: DataValidator):
-  { doc: Doc; applied: Applied; rejected: Rejection[] }
-// The pure Op_Log: the duplicate-opId rule lives here, so the store and the tests share it.
-function commitSubmission(state: { doc: Doc; log: LogEntry[] }, submission: Submission, registry: DataValidator):
-  { state: { doc: Doc; log: LogEntry[] }; result: SubmitResult }
+type RejectReason =
+  | 'invalid-op' | 'ghost-id' | 'unknown-type' | 'invalid-data' | 'duplicate-id' | 'not-found' | 'conflict' | 'anchor-missing'
+interface Rejected {
+  index: number          // position of the op in the submission
+  op: unknown            // the op as submitted (it may be malformed)
+  reason: RejectReason
+  message: string
+  current?: Block        // conflict and duplicate-id: the block as it is now
+  outline?: string       // anchor-missing, and not-found for the agent: the document outline as text
+}
+interface ApplyResult { doc: Doc; applied: Applied; rejected: Rejected[] }
+function applyOps(doc: Doc, submission: Submission, registry: DataValidator): ApplyResult
+// The Op_Log in memory: the duplicate-opId rule lives here, so the store and the tests share it.
+interface LogEntry extends Applied { rejected: Rejected[] }
+interface LogState { doc: Doc; log: LogEntry[] }
+interface SubmitResult { applied: Applied; rejected: Rejected[]; duplicate: boolean }
+function commitSubmission(state: LogState, submission: Submission, registry: DataValidator):
+  { state: LogState; result: SubmitResult }
 ```
 
-Rules, in order, per Op: ghost id check → registry type check → zod parse of custom data → existence and
-uniqueness → revision rule (human always wins on an existing block; agent needs `expectedV === v`) → anchor rule
-(agent: reject `anchor-missing`; human: append at the end). Accepted ops bump `v` and set `by`. A rejected op leaves
-the working document unchanged and the loop continues.
+`DataValidator` is `{ validate(type, data) }`; the block registry implements it. Rules, in order, per Op: op shape
+(`opSchema`, else `invalid-op`) → ghost id (`ghost-id`) → then by kind. Insert: id format → uniqueness
+(`duplicate-id`) → registry type and zod parse (`unknown-type`, `invalid-data`, also data that `jsonb` cannot hold)
+→ anchor (agent: `anchor-missing`; human: append at the end). Update and remove: existence (`not-found`) → revision
+rule (human always wins on an existing block; agent needs `expectedV === v`, else `conflict`) → zod parse of the new
+data. Move: not after itself → existence → anchor. Accepted ops bump `v` and set `by`. A rejected op leaves the
+working document unchanged and the loop continues. Every submission gets a `seq`, also when every op was rejected
+(then `applied.ops` is empty), so a retry can be answered from the log and `seq` stays dense.
 
 ### Component 3: `replay` (`skeleton/src/doc/replay.ts`)
 
 ```ts
-function replay(doc: Doc, entries: Applied[], registry: BlockRegistry): Doc
+function replay(doc: Doc, entries: readonly Applied[]): Doc
+function entriesAfterGap(replayed: Doc, entries: readonly Applied[]): Applied[]
 ```
 
-Sorts by `seq`, skips `seq <= doc.seq`, applies the stored ops (which were already accepted, so replay uses the
-same pure application path) and sets `doc.seq`.
+Skips entries with `seq <= doc.seq` and repeated entries, then applies the stored ops in `seq` order through
+`applyEntry` (they were already accepted, so replay needs no registry) and sets `doc.seq`. It stops at the first
+gap in `seq`; `entriesAfterGap` returns what is still waiting, and the caller fetches the missing entries.
 
-### Component 4: Document_Store (`skeleton/src/db/document-store.ts`)
+### Component 4: Document_Store (`skeleton/src/db/store.ts`)
 
 ```ts
-function submitOps(docId: string, submission: Submission):
-  Promise<{ applied: Applied | null; rejected: Rejection[]; doc: Doc; duplicate: boolean }>
+function createDocStore(deps: { db: DB; registry: DataValidator }): DocStore
+interface DocStore {
+  createDoc(input?: { id?: string; title?: string }): Promise<Doc>
+  getDoc(id: string): Promise<Doc | null>
+  listDocs(options?: { limit?: number }): Promise<DocSummary[]>
+  renameDoc(id: string, title: string): Promise<Doc | null>
+  submitOps(docId: string, submission: Submission, options?: SubmitOptions): Promise<SubmitResult>
+  getOpsSince(docId: string, seq: number, options?: { limit?: number }): Promise<Applied[]>
+}
+interface SubmitOptions {
+  turnId?: string | null                               // stored on the log row
+  guard?: (tx: DbTx, doc: Doc) => Promise<void>        // runs inside the transaction; throw to refuse the write
+}
 ```
 
-One transaction: `SELECT ... FOR UPDATE` on the document row; if `(doc_id, op_id)` exists return the stored row
-(`duplicate: true`); else `applyOps`, update `blocks`/`seq`, insert the `doc_ops` row with `ops` and `rejected`.
-It follows the same rules as the pure `commitSubmission`.
+One transaction: `SELECT ... FOR UPDATE` on the document row (`DocNotFoundError` if it is missing); run `guard`;
+if `(doc_id, op_id)` exists return the stored row (`duplicate: true`); else `applyOps`, update `blocks`/`seq`,
+insert the `doc_ops` row with `ops` and `rejected`. It follows the same rules as the pure `commitSubmission`.
 
 ## Data Models
 
-### Model 1: Tables
+### Model 1: Tables (`skeleton/src/db/schema/documents.ts`)
 
 ```
 documents (id, title, blocks jsonb, seq int, created_at, updated_at)
 doc_ops   (doc_id, seq, op_id unique per doc, actor, ops jsonb, rejected jsonb, turn_id null, created_at)
 ```
+
+The primary key of `doc_ops` is `(doc_id, seq)`, with a unique index on `(doc_id, op_id)`.
 
 ### Model 2: Validation
 
@@ -158,17 +188,24 @@ For any Op_Log produced by a sequence of Submissions, any split point k and any 
 **Condition**: `opId` already in `doc_ops`.
 **Response**: Return the stored Applied_Entry and rejections, `duplicate: true`; no write.
 
+### Error Scenario 4: Malformed op or unknown document
+
+**Condition**: An op fails `opSchema`, or `submitOps` names a document that does not exist.
+**Response**: The op is rejected with `invalid-op` (siblings proceed); an unknown document throws `DocNotFoundError`
+and nothing is written.
+
 ## Testing Strategy
 
 ### Unit Testing Approach
 
 Vitest examples next to the code: each rejection reason, insert at top (`after: null`), move to the top, a human
-insert after a missing anchor, `submitOps` on in-memory PGlite (one transaction, duplicate `opId`, two concurrent
-submissions serialised by the row lock), and the `jsonb` round trip of a Document.
+insert after a missing anchor (`skeleton/src/doc/ops.test.ts`, `skeleton/src/doc/edge-cases.test.ts`), and
+`submitOps` on in-memory PGlite (one transaction, duplicate `opId`, many concurrent submissions serialised by the row
+lock, the `jsonb` round trip of a Document) in `skeleton/src/db/store.test.ts`.
 
 ### Property-Based Testing Approach
 
-**Property Test Library**: fast-check 4.11.0 with vitest, `numRuns` >= 100. Arbitraries for Documents, Ops and
+**Property Test Library**: fast-check 4.11.0 with vitest, `numRuns` 300. Arbitraries for Documents, Ops and
 Submissions live in `skeleton/src/doc/test-support/arbitraries.ts` and use a small test registry (a text block and two custom
 blocks with zod schemas). Each property is one test, tagged `// Feature: document-ops, Property N: <title>`:
 Properties 1 to 6 in `skeleton/src/doc/ops.property.test.ts` (Property 5 over the pure `commitSubmission`) and

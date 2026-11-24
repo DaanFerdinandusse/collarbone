@@ -3,12 +3,12 @@
   "hooks": [
     {
       "name": "Block created: register it and test it",
-      "description": "When Kiro creates a block file in an app, register the block, check its fixtures and run the block contract tests. Agent action (costs credits).",
+      "description": "When Kiro creates a .tsx file in an app's blocks/ folder (test files excluded), register the block, check its fixtures and run the block contract tests. A helper module with no defineBlock default export is left alone. Agent action (costs credits).",
       "trigger": "PostFileCreate",
       "matcher": "apps/[^/]+/blocks/(?![^/]*\\.test\\.)[^/]+\\.tsx$",
       "action": {
         "type": "agent",
-        "prompt": "A new block file was just created (its path is file_path in the event JSON below). Before you do anything else: (1) make sure the file default-exports defineBlock({...}) following the blocks steering file; (2) import it in that app's collarbone.config.ts (apps/<app>/collarbone.config.ts) and add it to the blocks array, keeping the existing order and adding nothing else; (3) make sure its fixtures object has typical, minimal and extreme entries, where extreme is the worst realistic content (longest names, a 90-character unbroken word, the maximum list length, every optional field filled) and every fixture parses with the schema; (4) run pnpm typecheck, then pnpm test:blocks, and fix the block (never the tests) until they pass. Do not edit anything under skeleton/. Report in one line: registered, fixtures checked, and the test result."
+        "prompt": "A new .tsx file was just created in an app's blocks/ folder (its path is file_path in the event JSON below). First check whether it is a block: a block default-exports defineBlock({...}). If it does not (a helper module such as shared render parts, like apps/travel/blocks/meta.tsx), it is not registered: do nothing for this hook and say so in one line. If it is a block, before you do anything else: (1) make sure it follows the blocks steering file, including data-field marks on optional fields; (2) import it in that app's collarbone.config.ts (apps/<app>/collarbone.config.ts) and add it to the blocks array, keeping the existing order and adding nothing else; (3) make sure its fixtures object has typical, minimal and extreme entries, where extreme is the worst realistic content (longest names, a 90-character unbroken word, the maximum list length, every optional field filled) and every fixture parses with the schema; (4) run pnpm typecheck, then APP=<app> pnpm test:blocks, and fix the block (never the tests) until they pass. Do not edit anything under skeleton/. Report in one line: registered, fixtures checked, and the test result."
       }
     }
   ]

@@ -19,10 +19,10 @@ permissions:
       match: ["skeleton/**", ".kiro/settings/**", ".kiro/hooks/**", ".kiro/agents/**"]
       effect: deny
     - capability: shell
-      match: ["pnpm test*", "pnpm -s test*", "pnpm typecheck*", "pnpm dev*", "pnpm --filter*", "git diff*", "git status*"]
+      match: ["pnpm test*", "pnpm -s test*", "APP=* pnpm test*", "pnpm typecheck*", "pnpm lint*", "pnpm dev*", "pnpm --filter*", "AGENT_MODEL=* pnpm --filter*", "curl -s http://localhost:3200/*", "git diff*", "git status*"]
       effect: allow
     - capability: shell
-      match: ["git commit*", "git push*", "git reset*", "rm -rf*", "pnpm add*", "pnpm install*"]
+      match: ["git commit*", "git push*", "git reset*", "rm -rf*", "pnpm add*", "pnpm install*", "pnpm test:e2e*"]
       effect: deny
     - capability: mcp
       match: ["context7/*", "playwright/*"]
@@ -39,20 +39,30 @@ in your tool list yet, load them by name (Context7 `resolve-library-id`, `query-
 ## Steps
 
 1. Work out the app (`apps/<app>`) and the block type (camelCase) from the request. Read the app's
-   `collarbone.config.ts` and one existing block in that app to match its style. If the app has a spec in
+   `collarbone.config.ts` and one existing block in that app to match its style, and any helper modules in its
+   `blocks/` folder (in the travel app: `fields.ts`, `meta.tsx`, `photos.ts`). If the app has a spec in
    `.kiro/specs/`, read the block's requirement there.
 2. Check library APIs before you use them: ask the docs server (`resolve-library-id`, then `query-docs`) for
-   zod 4 and, if the render uses them, BlockNote 0.57 or React 19. Do not guess an API from memory.
+   zod 4 and, if the render uses them, React 19 or Tailwind 4. Do not guess an API from memory.
 3. Write `apps/<app>/blocks/<kebab-name>.tsx`: `type`, `title`, `agent.whenToUse`, `agent.avoidWhen`, a strict
-   zod `schema`, `fixtures` (`typical`, `minimal`, `extreme` = the worst realistic content), `pdf`, `skeleton`
-   and one `Render` for every mode. Container queries on `doc`, tokens only, empty optional fields render
-   nothing in `read` and `print`.
+   zod `schema` (inline-editable text at the top level), `fixtures` (`typical`, `minimal`, `extreme` = the worst
+   realistic content with every optional field filled), `pdf`, `skeleton` and one hook-free `Render` for every mode.
+   Container queries on `doc`, tokens only, `data-field` on every optional field's seat, nothing for an empty
+   optional field in `read` and `print`, `data-edit-only` on empty optional seats and `data-edit-overlay` on controls
+   over images in `edit` mode.
 4. Register it in `collarbone.config.ts` (a hook will remind you).
-5. Run `pnpm typecheck`, `pnpm test`, `pnpm test:blocks`, and `pnpm test:pdf` when the block sets `pdf` options.
-   Fix the block until they pass. Never weaken a test.
-6. Look at it with the browser server: start the app (`pnpm --filter @collarbone/<app> dev`), open a document that
-   contains the block, take a screenshot at 1280 px and at 390 px wide, and save the print page
-   (`/d/<docId>/print`) as a PDF. Check: nothing cut off, no placeholder text in read and print, the same text
-   in all three.
+5. Run `pnpm typecheck`, `pnpm test`, `APP=<app> pnpm test:blocks`, and `APP=<app> pnpm test:pdf` when the block
+   sets `pdf` options or can be tall. Fix the block until they pass. Never weaken a test.
+6. Look at it with the browser server. Never use port 3100 (the travel e2e server) and never edit files while the
+   dev server is handling a turn.
+   - Start the app: `AGENT_MODEL=mock:<app>-demo pnpm --filter <app> exec next dev -p 3200` (the travel app's
+     script is `mock:travel-demo`).
+   - Create a document: `curl -s http://localhost:3200/api/workspaces -X POST -H 'content-type: application/json' -d '{}'`
+     returns `{ docId, chatId }`.
+   - Insert the block with a fixture as the person:
+     `curl -s http://localhost:3200/api/docs/<docId>/ops -X POST -H 'content-type: application/json' -d '{"opId":"look-1","ops":[{"kind":"insert","block":{"id":"look1","type":"<type>","data":<fixture JSON>},"after":null}]}'`
+     (one insert per fixture, each with its own block id and `after` the previous id).
+   - Take a screenshot of `/d/<docId>` at 1280 px and at 390 px wide, and save `/d/<docId>/print` as a PDF.
+     Check: nothing cut off, no placeholder text in read and print, the same text in all three.
 7. Reply with the file path, the fields, the three fixtures in one line each, the test results and the three
    screenshots. Suggest running the `breaker` agent on the block.

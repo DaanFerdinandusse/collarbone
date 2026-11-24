@@ -19,8 +19,8 @@ and the transactional store in `skeleton/src/db`.
 - **Op_Log**: The ordered list of Applied_Entries stored per Document (table `doc_ops`).
 - **Block_Registry**: The registered block definitions, each with a zod `schema`.
 - **Ghost_Id**: A block id starting with `ghost-`; reserved for client-only placeholders.
-- **Document_Store**: `submitOps(docId, submission)` in `skeleton/src/db`, which runs Doc_Core inside one transaction.
-- **Outline**: The list of block ids, types and revisions returned to the agent when an anchor is missing.
+- **Document_Store**: `createDocStore({ db, registry })` in `skeleton/src/db/store.ts`; its `submitOps(docId, submission, options?)` runs Doc_Core inside one transaction.
+- **Outline**: A text with one line per block (id, type, revision, author when the person, a short preview), returned to the agent when an anchor or a block is missing.
 
 ## Requirements
 

@@ -7,6 +7,8 @@ rejected by the pure core (`document-ops`) inside one server transaction. The cl
 the Baseline (last server state), the editor state, and a dirty flag. Human edits are diffed against the Baseline
 and posted as human Submissions; agent edits arrive as `data-doc-op` stream parts and are applied unless the block is
 dirty. Locks are client-side: a ghost, or a block an `update_block`/`remove_block` call names until its result.
+The pure rules live in `skeleton/src/doc` (`diff.ts`, `client-sync.ts`); `skeleton/src/client` wires them to the
+network and the chat, and `skeleton/src/editor` to BlockNote.
 
 Contract: #[[file:docs/architecture.md]] section 7.
 
@@ -32,50 +34,99 @@ sequenceDiagram
 ### Component 1: Diff (`skeleton/src/doc/diff.ts`, pure)
 
 ```ts
-function diffDocs(baseline: Block[], current: Array<Pick<Block, 'id' | 'type' | 'data'>>): Op[]
-function normalizeEditorDefaults(block: Pick<Block, 'id' | 'type' | 'data'>, registry: BlockRegistry): typeof block
+type BlockList = readonly BlockContent[] | Pick<Doc, 'blocks'>     // BlockContent = Pick<Block, 'id' | 'type' | 'data'>
+function diffDocs(baseline: BlockList, current: BlockList): Op[]
 ```
 
-Order of output: removes, then inserts and moves in document order (anchored on the previous id), then updates.
-Ghost ids are stripped from both sides before diffing.
+Order of output: removes first, then one pass over `current` in document order emitting inserts, moves (anchored
+on the previous id) and updates. A block keeps its place when it is on a longest increasing run of baseline
+positions, so the number of moves is minimal. A block whose type changed is removed and inserted again with the
+same id. Ghost ids are ignored on both sides; a repeated id in `current` counts once.
 
-### Component 2: Document_Session (`skeleton/src/client/use-document-session.ts`)
+BlockNote's default-filled props are not handled here: the editor mapping (`skeleton/src/editor/mapping.ts`:
+`fromEditorBlock`, `readEditorBlocks`, `canonicalContent`, `keepStoredForm`) drops them and reports a block the
+person did not change in its stored form, so loading a document into the editor creates no op.
+
+### Component 2: Client sync state (`skeleton/src/doc/client-sync.ts`, pure)
 
 ```ts
-interface DocumentSession {
-  doc: Doc
-  dirty: ReadonlySet<BlockId>
-  locked: ReadonlySet<BlockId>
-  onEditorChange(current: Array<Pick<Block, 'id' | 'type' | 'data'>>): void   // marks dirty, schedules flush
-  flush(): Promise<void>                                                      // blur, visibility, before a turn
-  receive(entry: Applied): void                                               // from data-doc-op parts
+interface InFlight { readonly opId: string; readonly ops: readonly Op[] }
+interface ClientSync {
+  readonly base: Doc                  // the server document, built only from log entries applied in seq order
+  readonly local: readonly Block[]    // what the editor shows: base plus the person's unconfirmed edits
+  readonly inFlight: readonly InFlight[]
+  readonly early: readonly Applied[]  // entries received ahead of a missing seq
 }
+function createClientSync(doc: Doc): ClientSync
+function editLocal(state: ClientSync, next: readonly BlockContent[]): ClientSync
+function takeFlush(state: ClientSync, opId: string, registry: DataValidator): { state: ClientSync; submission: Submission | null }
+function receive(state: ClientSync, entries: readonly Applied[]): ClientSync
+function rebase(oldBase: Doc, local: readonly Block[], newBase: Doc, dirty: ReadonlySet<BlockId>): Block[]
+function dirtyIds(state: ClientSync): Set<BlockId>
+function sentView(state: ClientSync): Doc
+function inFlightSubmissions(state: ClientSync): Submission[]
+function missingSince(state: ClientSync): number | null   // the seq to read the log from after a gap
 ```
 
-The rules live in the pure client sync state in `skeleton/src/doc/client-sync.ts` (`createClientSync`, `editLocal`,
-`takeFlush`, `receive`, `rebase`, `dirtyIds`), so they are testable without React: `receive` applies entries by `seq`,
-skipping blocks that are dirty; a settled human op clears `dirty` for its blocks and adopts the server block. The
-React hook in `skeleton/src/client` only wires it to timers, the network and the editor.
+`receive` moves `base` forward by `seq` and rebases the person's intent on it: a block the person has not touched
+takes the server's version; a dirty block keeps the person's version (the pending op settles it on the server, where
+the person wins); a dirty block the agent removed is put back. Once an in-flight submission is acknowledged its
+blocks are no longer dirty.
 
-### Component 3: Editor_Bridge (`skeleton/src/editor`)
+### Component 3: Document_Session (`skeleton/src/client`)
 
-- `lock-plugin.ts`: a transaction filter that rejects user transactions touching a node whose id is locked;
-  Programmatic_Writes carry a meta flag and pass.
-- `programmatic.ts`: `withProgrammaticWrite(editor, fn)` sets the flag and restores caret and scroll.
+```ts
+// use-document-session.ts
+function useDocumentSession(opts: { initialDoc: Doc; registry: Registry; chat: ChatSession }): DocumentSession
+interface DocumentSession {
+  doc: Doc                        // server state plus the person's unsent edits
+  ghosts: Ghost[]                 // from partial tool inputs; never part of doc
+  lockedIds: ReadonlySet<BlockId>
+  dirtyIds: ReadonlySet<BlockId>
+  saveState: 'saved' | 'saving' | 'offline' | 'error'
+  editLocal(blocks: BlockContent[]): void
+  flush(): Promise<void>
+}
+// document-sync.ts: the engine, with no React
+function createDocumentSync(initial: Doc, registry: DataValidator, io: DocumentSyncIO, options?: DocumentSyncOptions): DocumentSync
+interface DocumentSync {
+  getSnapshot(): DocumentSyncSnapshot; subscribe(listener: () => void): () => void
+  editLocal(blocks: readonly BlockContent[]): void; receive(entries: readonly Applied[]): void
+  flush(options?: { keepalive?: boolean }): Promise<void>; retry(): void; catchUp(): Promise<void>; dispose(): void
+}
+// document-io.ts: documentIO(docId) posts to /api/docs/[docId]/ops and reads /api/docs/[docId]?since=<seq>
+// agent-work.ts: agentWork(messages, registry, { status, committed, blocks }) -> { ghosts, lockedIds }
+```
+
+`createDocumentSync` debounces edits for 400 ms and flushes on demand. The hook flushes on a hidden tab and on
+`pagehide` (with `keepalive`); the editor flushes on blur; the workspace calls `flush()` before `chat.send`. A
+submission that fails on the network is resent with the same `opId` (1, 3, 8 and 15 s); a 4xx leaves flight and sets
+`saveState` to `error`. A gap in `seq` triggers `catchUp`, which also runs when the chat status changes, the network
+comes back or the tab becomes visible. `agentWork` derives ghosts and locks from the chat's tool parts.
+
+### Component 4: Editor_Bridge (`skeleton/src/editor`)
+
+- `work-plugin.ts`: one ProseMirror plugin (`createWorkPlugin`). Its transaction filter refuses the person's changes
+  to locked blocks and any nesting (`hasNesting`); transactions marked `PROGRAMMATIC_META` pass. Its decorations draw
+  the lock ring and the "Agent is writing" chip, the settle animation, and ghosts as widgets at their anchor, so a
+  ghost is never a node of the editor's document.
+- `apply.ts`: `applyToEditor(editor, targetBlocks, dirtyIds, registry, work?)` applies the difference between what the
+  editor holds and the session's document in one transaction marked `PROGRAMMATIC_META`, kept out of undo, and never
+  touches a dirty block; `setWork(editor, { locked?, settling?, ghosts? })` updates the plugin state.
+- `blocknote-editor.tsx` with `viewport.ts`: keeps the caret and the scroll position across programmatic writes
+  (`captureAnchor`, `restoreAnchor`), follows the block being written, and holds the follow camera after a click or a
+  keystroke in the document; the "Jump to latest" pill brings it back.
+- `schema.tsx`: the BlockNote schema from the registry, with an unsupported-block card for unknown types.
+  `custom-block.tsx`: a custom block's `Render` in mode `edit` with a `BlockEdit` (`edit.set`, `edit.text`).
+  `mapping.ts`: BlockNote blocks to stored blocks and back.
 
 ## Data Models
 
-### Model 1: Session state
+### Model 1: Client sync state
 
-```ts
-interface SessionState {
-  doc: Doc                         // server truth as known
-  baseline: Map<BlockId, Block>
-  dirty: Set<BlockId>
-  inFlight: Map<string, Submission> // opId -> submission, resent with the same opId on retry
-  locked: Set<BlockId>
-}
-```
+`ClientSync` (Component 2) is the whole client state: `base`, `local`, `inFlight` and `early`. Dirty blocks are
+derived (`dirtyIds`: blocks with an unsent or in-flight insert, update or remove; a move does not count). `DocumentSyncSnapshot`
+adds `saveState` and the set of every `opId` received, which `agentWork` uses to tell which tool calls have landed.
 
 ## Correctness Properties
 
@@ -95,7 +146,7 @@ For any interleaving of human edits and agent updates, a value the person set in
 
 ### Property 3: Diffing a document against itself yields no operations
 
-For any Document, and for any editor rendering of it that differs only in BlockNote default-filled props, `diffDocs` returns an empty list.
+For any Document, `diffDocs` of the Document against itself, or against a structurally equal copy of it (as after a JSON round trip), returns an empty list.
 
 **Validates: Requirements 3.1, 3.2**
 
@@ -117,6 +168,8 @@ For any client state with a set of Dirty_Blocks and any sequence of incoming App
 
 **Condition**: `POST /api/docs/[docId]/ops` fails or times out.
 **Response**: Keep the blocks dirty; retry with the same `opId` (the server's idempotence makes this harmless).
+While the browser is offline `saveState` is `offline` and nothing retries until the network is back. A 4xx answer
+is not retried: the submission leaves flight, the edit stays local and `saveState` is `error`.
 
 ### Error Scenario 2: Agent op on a dirty block
 
@@ -132,13 +185,20 @@ For any client state with a set of Dirty_Blocks and any sequence of incoming App
 
 ### Unit Testing Approach
 
-Vitest: debounce and flush triggers with fake timers; the lock plugin in a headless BlockNote editor; caret and
-scroll restored after a programmatic write (jsdom where possible, otherwise Playwright in `apps/travel/e2e`).
+Vitest: debounce, retry, offline, 4xx and gap catch-up of `createDocumentSync` with fake timers
+(`skeleton/src/client/document-sync.test.ts`); ghosts and locks from tool parts (`skeleton/src/client/agent-work.test.ts`);
+the lock and flatness filters and ghost widgets on a plain `EditorState` with the editor's schema
+(`skeleton/src/editor/work-plugin.test.ts`, because a headless BlockNote editor installs no ProseMirror plugins);
+the BlockNote mapping, default-filled props included (`skeleton/src/editor/mapping.test.ts`). Caret preservation,
+locks and conflicts in the running app are checked in `apps/travel/e2e/editing.spec.ts`.
 
 ### Property-Based Testing Approach
 
-**Property Test Library**: fast-check 4.11.0, `numRuns` >= 100. Properties 1, 2 and 5 are model-based
-(`fc.commands` with `fc.asyncModelRun`/`fc.scheduledModelRun`, or generated schedules) over the pure client sync
-state and an in-memory server built from `commitSubmission`. Properties 3 and 4 are plain properties over `diffDocs`.
-Files: `skeleton/src/doc/diff.property.test.ts` (3, 4), `skeleton/src/doc/client-sync.property.test.ts` (1, 5) and
-`skeleton/src/doc/editing.property.test.ts` (2), each test tagged `// Feature: editing-together, Property N: <title>`.
+**Property Test Library**: fast-check 4.11.0. Property 1 is model-based (`fc.commands` with `fc.modelRun`) over the
+pure client sync state and an in-memory server built from `commitSubmission`, 300 runs. Property 2 is a generated
+action sequence over `commitSubmission`, 300 runs. Property 5 drives a headless BlockNote editor
+(`createHeadlessEditor` from `skeleton/src/editor/test-support.ts`) through `applyToEditor` with generated agent and
+human commands, 120 runs. Properties 3 and 4 are plain properties over `diffDocs`, 300 runs. Files:
+`skeleton/src/doc/diff.property.test.ts` (3, 4), `skeleton/src/doc/client-sync.property.test.ts` (1),
+`skeleton/src/doc/editing.property.test.ts` (2) and `skeleton/src/editor/dirty-block.property.test.ts` (5), each test
+tagged `// Feature: editing-together, Property N: <title>`.

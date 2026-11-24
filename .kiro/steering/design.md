@@ -14,6 +14,8 @@ the document is the centrepiece, and the agent's visible craft is the show.
 - Agent-work colours `--color-work-*` are fixed and **never themed**, so "the agent is working" looks the same
   in every app.
 - No hard-coded colours in blocks or UI. Use `var(--color-*)`, `var(--font-*)`, `var(--radius-*)`.
+  The skeleton shell is plain CSS with a `cb-` prefix; blocks may use Tailwind with the tokens as arbitrary values
+  (`bg-(--color-card)`, `rounded-(--radius-lg)`).
 - Type: a display serif for editorial moments, a sans for UI, a mono for labels (uppercase, tracked, sparing).
   Fixed, compact sizes in the shell; no fluid hero type in chrome.
 
@@ -39,6 +41,8 @@ reflows the page. Audit: trigger the surface and watch one fixed point; if anyth
 - One render for editor, read page, mobile and PDF. If the PDF differs from the read page beyond pagination,
   that is a bug. Layout responds to the `doc` container, never the viewport.
 - Structure through hairlines, not boxes. 7 px button radius, 11 px card radius where boxed.
+- In edit mode a block still reads like the document: the seats of empty optional fields (`data-edit-only`) and
+  pickers laid over photos (`data-edit-overlay`) appear only where the person works (see the `blocks` steering file).
 
 ## Banned
 

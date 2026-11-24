@@ -13,13 +13,13 @@ presence of other people, offline editing, shared undo.
 
 ## Glossary
 
-- **Document_Session**: The client hook in `skeleton/src/client` that holds the client Document, sends human Submissions and applies incoming Applied_Entries.
+- **Document_Session**: `useDocumentSession` in `skeleton/src/client` with its engine `createDocumentSync`, built on the pure client sync state in `skeleton/src/doc/client-sync.ts`; it holds the client Document, sends human Submissions and applies incoming Applied_Entries.
 - **Editor_Bridge**: The BlockNote integration in `skeleton/src/editor`: schema from the registry, ghosts, locks, human-op capture.
-- **Human_Op_Capture**: The pure `diffDocs(baseline, current)` in `skeleton/src/doc/diff.ts` plus the debounce and flush logic that posts its ops.
-- **Baseline**: The client's last known server state of each Block, used for diffing.
+- **Human_Op_Capture**: The pure `diffDocs(baseline, current)` in `skeleton/src/doc/diff.ts`, the editor mapping that normalises BlockNote's default-filled props (`skeleton/src/editor/mapping.ts`), and the debounce and flush logic that posts the ops.
+- **Baseline**: The client's last known server state of the Document (`ClientSync.base`), used for diffing.
 - **Dirty_Block**: A Block with unsent or in-flight human edits.
 - **Locked_Block**: A ghost, or an existing Block named by an `update_block` or `remove_block` call from the call until its result.
-- **Programmatic_Write**: An editor change made by Collarbone itself (agent op, reconcile), wrapped in a flag.
+- **Programmatic_Write**: An editor change made by Collarbone itself (agent op, reconcile), applied in one transaction marked `PROGRAMMATIC_META`.
 - **Document_Store**: `submitOps` on the server (spec `document-ops`).
 - **Agent_Runtime**: The durable agent run (spec `durable-agent-stream`).
 
