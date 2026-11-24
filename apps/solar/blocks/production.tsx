@@ -88,7 +88,7 @@ export default defineBlock({
                       label={`${MONTHS[index]} kWh`}
                       value={value}
                       onValue={(v) => v !== undefined && v >= 0 && setMonth(index, Math.min(100000, v))}
-                      className="w-[7ch] [writing-mode:horizontal-tb]"
+                      className="h-[48px] w-full min-w-0 px-0 text-center [writing-mode:vertical-rl]"
                     />
                   ) : (
                     formatNumber(value)
