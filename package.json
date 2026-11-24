@@ -10,13 +10,14 @@
   },
   "scripts": {
     "dev:travel": "pnpm --filter travel dev",
+    "new:app": "node scripts/new-app.mjs",
     "build": "pnpm --filter \"./apps/*\" build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:blocks": "node scripts/not-implemented.mjs test:blocks",
-    "test:pdf": "node scripts/not-implemented.mjs test:pdf",
-    "test:e2e": "node scripts/not-implemented.mjs test:e2e",
+    "test:blocks": "vitest run -c vitest.blocks.config.ts",
+    "test:pdf": "vitest run -c vitest.pdf.config.ts",
+    "test:e2e": "pnpm --filter travel test:e2e",
     "db:generate": "pnpm --filter @collarbone/skeleton db:generate",
     "db:migrate": "pnpm --filter @collarbone/skeleton db:migrate"
   },

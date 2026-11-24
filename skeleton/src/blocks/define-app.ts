@@ -1,26 +1,24 @@
 import type { AnyBlockDefinition } from "./define-block"
 import { createRegistry, type Registry } from "./registry"
 
+// The app theme is not configured here: it is apps/<app>/theme.css, imported by the app layout
+// after the skeleton tokens (contract section 13).
+
 export interface AppAgentConfig {
   /** Who the agent is, one or two sentences; opens the system prompt. */
   role: string
   /** How to write this app's document; follows the role in the system prompt. */
   instructions: string
-}
-
-/**
- * App theme: overrides of document roles and fonts only, as CSS custom properties
- * (for example `{ "--font-doc": "Fraunces, serif" }`). Agent-work colours are never themed.
- */
-export interface AppTheme {
-  tokens?: Readonly<Record<`--${string}`, string>>
+  /** Two or three opening requests the empty chat offers as one-click starters. */
+  starters?: readonly string[]
 }
 
 export interface AppDefinition {
   name: string
+  /** One line under the name on the home page. */
+  tagline?: string
   agent: AppAgentConfig
   blocks: readonly AnyBlockDefinition[]
-  theme?: AppTheme
 }
 
 export interface AppConfig extends AppDefinition {

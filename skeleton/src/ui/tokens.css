@@ -1,0 +1,269 @@
+/*
+ * Collarbone tokens: warm paper, ink, one terracotta accent. Light only.
+ * Plain CSS on purpose: an app needs no Tailwind (or any build step) to use the shell.
+ * With Tailwind v4 the tokens are reachable as arbitrary values, e.g. `bg-(--color-card)`.
+ *
+ * Fonts: the app layout loads them (next/font) and sets --font-display-face, --font-sans-face,
+ * --font-document-face and --font-mono-face on <html>. Without them the fallbacks below apply.
+ *
+ * An app theme (apps/<app>/theme.css) may override document roles and fonts. It never touches
+ * the --color-work-* tokens: "the agent is working" looks the same in every app.
+ */
+
+:root {
+  /* surfaces */
+  --color-background: oklch(0.94 0.02 76); /* paper */
+  --color-surface: oklch(0.929 0.021 75); /* panel, wells */
+  --color-surface-2: oklch(0.921 0.022 74); /* banding */
+  --color-card: oklch(0.974 0.014 80); /* vellum: composer, sheets; never pure white */
+  --color-secondary: oklch(0.929 0.021 75);
+  --color-muted: oklch(0.914 0.018 74); /* quiet hover fill */
+
+  /* ink */
+  --color-foreground: oklch(0.255 0.018 48);
+  --color-muted-foreground: oklch(0.46 0.02 50); /* graphite */
+  --color-faint: oklch(0.6 0.018 54); /* large or decorative labels only */
+  --color-primary: oklch(0.255 0.018 48); /* the primary action is ink */
+  --color-primary-hover: oklch(0.205 0.018 48);
+  --color-primary-foreground: oklch(0.972 0.012 80);
+
+  /* accent: the everyday working note */
+  --color-accent: oklch(0.635 0.125 44);
+  --color-accent-hover: oklch(0.575 0.125 44);
+  --color-accent-ink: oklch(0.505 0.13 41); /* terracotta as text on paper */
+  --color-accent-foreground: oklch(0.972 0.012 80);
+  --color-clay: oklch(0.55 0.135 40); /* the person's message block */
+  --color-clay-wash: oklch(0.905 0.05 54);
+
+  /* signature and decorative */
+  --color-brand: oklch(0.4 0.135 27);
+  --color-brand-soft: oklch(0.905 0.038 28);
+  --color-gold: oklch(0.66 0.085 78);
+
+  /* lines */
+  --color-border: oklch(0.852 0.02 70);
+  --color-hairline: oklch(0.898 0.016 72);
+
+  /* status */
+  --color-destructive: oklch(0.52 0.2 22);
+  --color-destructive-foreground: oklch(0.972 0.012 80);
+
+  /* agent-work chrome: fixed, never overridden by an app theme */
+  --color-work-accent: oklch(0.635 0.125 44);
+  --color-work-accent-ink: oklch(0.505 0.13 41);
+  --color-work-wash: oklch(0.905 0.05 54);
+  --color-work-highlight: oklch(0.958 0.026 70);
+  --color-work-ink: oklch(0.255 0.018 48);
+  --color-work-graphite: oklch(0.46 0.02 50);
+  --color-work-line: oklch(0.852 0.02 70);
+
+  /* type */
+  --font-display: var(--font-display-face, Georgia), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-sans-face, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face, ui-monospace), ui-monospace, "SF Mono", monospace;
+  --font-document: var(--font-document-face, Georgia), Georgia, serif;
+
+  /* radii */
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 11px;
+  --radius-xl: 16px;
+
+  /* elevation: ambient only, never a resting decoration */
+  --shadow-ambient-sm: 0 1px 2px oklch(0.24 0.012 55 / 0.05), 0 1px 1px oklch(0.24 0.012 55 / 0.04);
+  --shadow-ambient-md: 0 6px 20px -6px oklch(0.24 0.012 55 / 0.1);
+  --shadow-ambient-lg: 0 16px 48px -12px oklch(0.24 0.012 55 / 0.16);
+
+  /* motion: state, not choreography */
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-ui: 180ms;
+  --duration-reveal: 260ms;
+  --duration-veil: 550ms;
+
+  /* z */
+  --z-dropdown: 1000;
+  --z-sticky: 1100;
+  --z-backdrop: 1200;
+  --z-modal: 1300;
+  --z-toast: 1400;
+  --z-tooltip: 1500;
+}
+
+/*
+ * Document scope: block renders read only --doc-* aliases, so a theme re-skins the document
+ * without touching the chrome. The dock, the read page and the print page put this class on the
+ * element that holds the blocks; it is also the `doc` container every block layout responds to.
+ */
+.doc-scope {
+  --doc-ground: var(--color-background);
+  --doc-card: var(--color-card);
+  --doc-surface: var(--color-surface);
+  --doc-ink: var(--color-foreground);
+  --doc-body: var(--color-body, var(--doc-ink));
+  --doc-graphite: var(--color-muted-foreground);
+  --doc-faint: var(--color-faint);
+  --doc-accent: var(--color-accent);
+  --doc-accent-ink: var(--color-accent-ink);
+  --doc-hairline: var(--color-hairline);
+  --doc-line: var(--color-border);
+  --doc-wash: var(--color-clay-wash);
+  --doc-brass: var(--color-gold);
+  --doc-on-dark: var(--color-primary-foreground);
+  --doc-heading: var(--color-heading, var(--doc-ink));
+  --doc-band: var(--color-band, var(--color-brand));
+  --doc-p-size: 15.5px;
+  --doc-p-lh: 1.62;
+  --doc-h1-size: 32px;
+  --doc-h1-lh: 1.08;
+  --doc-h2-size: 23px;
+  --doc-h2-lh: 1.12;
+  --doc-h3-size: 20px;
+  --doc-h3-lh: 1.15;
+  --doc-quote-size: 21px;
+  --doc-quote-lh: 1.3;
+  --doc-block-gap: 22px;
+  --doc-group-gap: 48px;
+  --doc-page-pad: 60px;
+  container: doc / inline-size;
+  color: var(--doc-ink);
+  font-family: var(--font-sans);
+  line-height: 1.65;
+}
+
+/* A container query styles descendants only, so the mobile rhythm lands on the scope's children. */
+@container doc (max-width: 560px) {
+  .doc-scope > * {
+    --doc-block-gap: 20px;
+    --doc-group-gap: 36px;
+    --doc-page-pad: 20px;
+  }
+}
+
+/* Kept in a layer so app utilities (Tailwind or not) can override the base. */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--color-work-accent) 26%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-ink);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.settle-in {
+  animation: settle 0.22s var(--ease-out-quart) both;
+}
+
+/*
+ * StreamReveal: the "nothing jumps" primitive. A streamed element opens from zero height into its
+ * place (grid rows 0fr -> 1fr) instead of shoving what follows. --stream-reveal-gap compensates the
+ * parent's flex gap while closed, so a closed reveal leaves no hole.
+ */
+@property --stream-reveal-gap {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.stream-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-bottom: 0;
+  transition:
+    grid-template-rows var(--duration-reveal) var(--ease-out-quart),
+    opacity 0.2s var(--ease-out-quart),
+    margin-bottom var(--duration-reveal) var(--ease-out-quart),
+    visibility 0s linear 0s;
+}
+
+.stream-reveal > * {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+.stream-reveal[data-open="false"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  margin-bottom: var(--stream-reveal-gap, 0px);
+  transition:
+    grid-template-rows var(--duration-reveal) var(--ease-out-quart),
+    opacity 0.2s var(--ease-out-quart),
+    margin-bottom var(--duration-reveal) var(--ease-out-quart),
+    visibility 0s linear var(--duration-reveal);
+}
+
+@starting-style {
+  .stream-reveal[data-open="true"]:not([data-instant]) {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-bottom: var(--stream-reveal-gap, 0px);
+  }
+}
+
+/* Delayed reveal: a gap shorter than the delay never flashes the element. */
+.stream-reveal[data-delayed][data-open="true"] {
+  transition-delay: 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

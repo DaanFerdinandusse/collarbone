@@ -1,0 +1,261 @@
+/*
+ * The editor is the document: the same typography and rhythm as the read page (print/document.css, the
+ * .cb-doc roles), BlockNote's own look switched off, and no editor chrome until the pointer is over a
+ * block. The agent-work visuals (ghosts, ring, chip, veil) come from ui/work.css; this file only seats
+ * them in the editor.
+ */
+
+.cb-editor {
+  position: relative;
+}
+
+/* ---------- BlockNote, neutralised ---------- */
+
+.cb-editor .bn-container,
+.cb-editor .bn-root {
+  --bn-font-family: var(--font-sans);
+  font-family: inherit;
+}
+
+.cb-editor .bn-editor {
+  padding-inline: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--doc-body);
+  font-family: var(--doc-font-body);
+  font-size: var(--doc-p-size);
+  line-height: var(--doc-p-lh);
+  overflow-wrap: anywhere;
+  font-synthesis: none;
+}
+
+.cb-editor .bn-block-outer {
+  line-height: inherit;
+}
+
+.cb-editor .bn-block-content {
+  padding: 0;
+}
+
+/* BlockNote's block content is a flex row: a custom block takes the full width, as on the read page. */
+.cb-editor .bn-block-content > .cb-custom {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+ * Quiet editing (docs/adding-a-block.md section 7). A block shows the seats of its empty optional fields
+ * ([data-edit-only]) only while the person works in it (a field has focus or the block is selected), and its
+ * pickers over photos ([data-edit-overlay]) only on hover or focus. The document reads as the document; the
+ * controls appear where the person is.
+ */
+.cb-editor .cb-custom:not(:focus-within):not(.ProseMirror-selectednode *) [data-edit-only] {
+  display: none;
+}
+
+.cb-editor .cb-custom [data-edit-overlay] {
+  opacity: 0;
+  transition: opacity var(--duration-ui) var(--ease-out-quart);
+}
+
+.cb-editor .cb-custom:is(:hover, :focus-within) [data-edit-overlay] {
+  opacity: 1;
+}
+
+/* ---------- rhythm: the read page's gaps, between blocks and ghosts alike ---------- */
+
+.cb-editor .bn-editor > .bn-block-group > :is(.bn-block-outer, .cb-editor-ghosts) + :is(.bn-block-outer, .cb-editor-ghosts) {
+  margin-top: var(--doc-paragraph-gap);
+}
+
+.cb-editor-ghosts > .cb-editor-ghost + .cb-editor-ghost {
+  margin-top: var(--doc-paragraph-gap);
+}
+
+.cb-editor .bn-editor > .bn-block-group > :is(.bn-block-outer:has(.cb-custom), .bn-block-outer:has(.cb-custom) + *),
+.cb-editor .bn-editor > .bn-block-group > :is(.cb-editor-ghosts, .cb-editor-ghosts + *),
+.cb-editor-ghosts > .cb-editor-ghost[data-ghost-kind="custom"],
+.cb-editor-ghosts > .cb-editor-ghost[data-ghost-kind="custom"] + .cb-editor-ghost {
+  margin-top: var(--doc-block-gap);
+}
+
+.cb-editor .bn-editor > .bn-block-group > .bn-block-outer:has(> .bn-block > [data-content-type="heading"]):not(:first-child),
+.cb-editor-ghosts > .cb-editor-ghost[data-ghost-type="heading"]:not(:first-child) {
+  margin-top: calc(var(--doc-block-gap) * 1.5);
+}
+
+.cb-editor .bn-editor > .bn-block-group > .bn-block-outer:has(> .bn-block > [data-content-type="bulletListItem"]) + .bn-block-outer:has(> .bn-block > [data-content-type="bulletListItem"]),
+.cb-editor .bn-editor > .bn-block-group > .bn-block-outer:has(> .bn-block > [data-content-type="numberedListItem"]) + .bn-block-outer:has(> .bn-block > [data-content-type="numberedListItem"]) {
+  margin-top: 6px;
+}
+
+.cb-editor .bn-editor > .bn-block-group > :first-child {
+  margin-top: 0;
+}
+
+/* ---------- text blocks: document.css roles ---------- */
+
+.cb-editor [data-content-type="heading"] {
+  padding-top: 0;
+}
+
+.cb-editor [data-content-type="heading"][data-level="1"] {
+  --level: var(--doc-h1-size);
+  line-height: var(--doc-h1-lh);
+}
+
+.cb-editor [data-content-type="heading"][data-level="2"] {
+  --level: var(--doc-h2-size);
+  line-height: var(--doc-h2-lh);
+}
+
+.cb-editor [data-content-type="heading"][data-level="3"] {
+  --level: var(--doc-h3-size);
+  line-height: var(--doc-h3-lh);
+}
+
+.cb-editor .bn-editor .bn-block-outer > .bn-block > .bn-block-content[data-content-type="heading"] {
+  color: var(--doc-heading);
+  font-family: var(--doc-font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.cb-editor [data-content-type="quote"] blockquote {
+  margin: 0;
+  padding: 2px 0 2px 22px;
+  border-left: 3px solid var(--doc-accent);
+  color: var(--doc-ink);
+  font-family: var(--doc-font-display);
+  font-size: var(--doc-quote-size);
+  font-style: italic;
+  line-height: var(--doc-quote-lh);
+}
+
+.cb-editor [data-content-type="divider"] hr {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--doc-line);
+}
+
+.cb-editor .bn-block-content:is([data-content-type="bulletListItem"], [data-content-type="numberedListItem"])::before {
+  justify-content: flex-start;
+  min-width: 22px;
+  padding-right: 0;
+  color: var(--doc-accent-ink);
+}
+
+.cb-editor .bn-inline-content a {
+  color: var(--doc-accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.cb-editor .bn-inline-content code {
+  font-family: var(--doc-font-mono);
+  font-size: 0.88em;
+}
+
+/* BlockNote's hint in an empty line: quiet, and only in the editor (never on the shared page). */
+.cb-editor .bn-inline-content:has(> .ProseMirror-trailingBreak:only-child)::before {
+  color: var(--doc-faint);
+  font-style: normal;
+}
+
+/* ---------- chrome: menus in the shell's own palette, the side menu only on hover ---------- */
+
+.cb-editor .bn-side-menu {
+  opacity: 0.55;
+  transition: opacity var(--duration-ui) var(--ease-out-quart);
+}
+
+.cb-editor .bn-side-menu:hover {
+  opacity: 1;
+}
+
+.cb-editor[data-view="mobile"] .bn-side-menu {
+  display: none;
+}
+
+/* ---------- custom blocks: inline fields ---------- */
+
+.cb-field {
+  outline: none;
+  border-radius: 3px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  transition:
+    background-color var(--duration-ui) var(--ease-out-quart),
+    box-shadow var(--duration-ui) var(--ease-out-quart);
+}
+
+.cb-field:hover {
+  background: color-mix(in oklch, var(--color-accent) 6%, transparent);
+}
+
+.cb-field:focus {
+  background: color-mix(in oklch, var(--color-accent) 8%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--color-accent) 8%, transparent);
+}
+
+.cb-field[data-multiline] {
+  display: inline-block;
+  min-width: 100%;
+}
+
+.cb-field[data-empty]::before {
+  content: attr(data-placeholder);
+  color: var(--color-faint);
+  pointer-events: none;
+}
+
+.cb-editor-quiet-card {
+  padding: 14px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-muted-foreground);
+  font: 400 13px/1.4 var(--font-sans);
+}
+
+/* ---------- agent work inside the editor ---------- */
+
+.cb-editor-ghosts {
+  display: block;
+}
+
+/* A ghost that already shows its block: no bones, a lighter wash over the forming card. */
+.cb-ghost[data-ghost-fill]::before {
+  display: none;
+}
+
+.cb-ghost[data-ghost-fill]::after {
+  opacity: 0.5;
+}
+
+.cb-ghost[data-ghost-fill] {
+  margin-block: 0;
+}
+
+.cb-editor-ghost[data-ghost-kind="text"] > :is(.cb-p, .cb-h, .cb-quote) {
+  margin: 0;
+}
+
+.cb-editor-ghost-item {
+  padding-left: 22px;
+}
+
+/* ---------- the jump pill rides the bottom of the visible document ---------- */
+
+.cb-editor-pill {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  height: 0;
+}
+
+.cb-editor-loading {
+  pointer-events: none;
+}

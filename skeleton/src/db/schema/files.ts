@@ -1,5 +1,7 @@
 import { customType, index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
+import { chats } from "./chat"
+
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array | string }>({
   dataType: () => "bytea",
   fromDriver: (value) =>
@@ -11,8 +13,9 @@ export const files = pgTable(
   "files",
   {
     id: text("id").primaryKey(),
-    // References chats.id; the foreign key is added with the chat schema (schema/chat.ts).
-    chatId: text("chat_id").notNull(),
+    chatId: text("chat_id")
+      .notNull()
+      .references(() => chats.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     mediaType: text("media_type").notNull(),
     bytes: bytea("bytes").notNull(),

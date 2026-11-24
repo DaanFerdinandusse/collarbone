@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 
 import { ghostId, isGhostId, isValidBlockId, newBlockId, parseGhostId, stripGhosts } from "./ids"
-import { blockText, documentOutline } from "./outline"
+import { blockText, documentOutline, documentTitle } from "./outline"
 import type { Doc } from "./types"
 
 describe("outline", () => {
@@ -53,5 +53,24 @@ describe("ids", () => {
     const ids = Array.from({ length: 500 }, newBlockId)
     expect(ids.every(isValidBlockId)).toBe(true)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe("documentTitle", () => {
+  const text = (t: string) => ({ text: [{ type: "text", text: t, styles: {} }] })
+  const block = (type: string, data: unknown) => ({ id: type, type, data, v: 1, by: "agent" as const })
+
+  test("the document's own title wins; else the first heading or custom title field; else empty", () => {
+    const blocks = [block("paragraph", text("An intro")), block("cover", { title: "  Lisbon  to Porto ", destination: "Portugal" }), block("heading", { ...text("Day 1"), level: 2 })]
+    expect(documentTitle({ title: " Mine ", blocks })).toBe("Mine")
+    expect(documentTitle({ title: "", blocks })).toBe("Lisbon to Porto")
+    expect(documentTitle({ title: "", blocks: blocks.slice(2) })).toBe("Day 1")
+    expect(documentTitle({ title: "", blocks: [block("paragraph", { text: [{ type: "text", text: "title", styles: {} }], title: "x" })] })).toBe("")
+    expect(documentTitle({ title: "", blocks: [] })).toBe("")
+  })
+
+  test("a long title is cut at a word", () => {
+    const title = documentTitle({ title: "", blocks: [block("cover", { title: "word ".repeat(30) + "end" })] })
+    expect(title).toBe(`${Array.from({ length: 16 }, () => "word").join(" ")}…`)
   })
 })

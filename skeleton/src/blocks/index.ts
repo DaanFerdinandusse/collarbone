@@ -14,7 +14,7 @@ export type {
   TextFieldOptions,
 } from "./define-block"
 export { defineApp } from "./define-app"
-export type { AppAgentConfig, AppConfig, AppDefinition, AppTheme } from "./define-app"
+export type { AppAgentConfig, AppConfig, AppDefinition } from "./define-app"
 export { createRegistry, RegistryError, RESERVED_BLOCK_TYPES } from "./registry"
 export type { BlockEntry, BlockItem, Registry, ToolInputSchemas } from "./registry"
 export { previewData } from "./preview"

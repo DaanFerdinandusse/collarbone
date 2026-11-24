@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
-/* The skeleton ships the shell, chat and block renders; Tailwind must scan its source too. */
+/*
+ * The skeleton's shell is plain CSS (@collarbone/skeleton/ui/styles.css, imported in the layout) and
+ * needs nothing from Tailwind. Tailwind scans the skeleton anyway so a block or editor component there
+ * may use utilities; tokens are reachable as arbitrary values, e.g. bg-(--color-card).
+ */
 @source "../../../skeleton/src";
 @source "../blocks";

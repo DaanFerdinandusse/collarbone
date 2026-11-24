@@ -10,7 +10,7 @@ import type { Op, Submission } from "../doc/types"
 import { createPgliteDb, getDb, pgliteDataDir, type PgliteDb } from "./client"
 import { migratePglite } from "./migrate"
 import { migrations } from "./migrations"
-import { files } from "./schema"
+import { chats, files } from "./schema"
 import { createDocStore, DocNotFoundError, type DocStore } from "./store"
 
 let db: PgliteDb
@@ -184,6 +184,9 @@ describe("document store", () => {
 
   test("files store bytes", async () => {
     const bytes = new Uint8Array([0, 1, 2, 250, 255])
+    // files.chat_id references chats.id, so the file needs its chat.
+    const doc = await store.createDoc()
+    await db.insert(chats).values({ id: "c1", docId: doc.id })
     await db.insert(files).values({ id: "f1", chatId: "c1", name: "a.bin", mediaType: "application/octet-stream", bytes })
     const [row] = await db.select().from(files)
     expect(row.bytes).toEqual(bytes)

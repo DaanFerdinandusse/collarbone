@@ -1,0 +1,420 @@
+/*
+ * Agent-work visuals, shared by the editor and the shell. They read only the fixed --color-work-*
+ * tokens, so "the agent is working" looks the same in every app.
+ *
+ * Hooks for the editor (attributes, so they also work on BlockNote's own block elements):
+ *   ghost:      .cb-ghost, [data-ghost-skeleton], or a BlockNote block whose data-id starts with "ghost-"
+ *   lifecycle:  data-ghost="pending" | "settling" | "settled" on the same element
+ *   footprint:  --ghost-min-height (the block's skeleton.minHeight)
+ *   assembly:   data-assemble="1".."7" on a block's fields, in reading order (inert outside settling)
+ *   lock:       data-agent-active on the block the agent is changing, plus <WritingChip />
+ *   scan:       data-agent-scan on a block the agent is reading
+ */
+
+/* ---------- ghost: footprint, aura, bones, shimmer ---------- */
+
+:is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settled"]) {
+  position: relative;
+  min-height: var(--ghost-min-height, 1.6em);
+  border-radius: var(--radius-md);
+  transition: min-height 0.28s var(--ease-out-quart);
+}
+
+.cb-ghost {
+  margin-block: 4px;
+}
+
+.cb-ghost:not([data-ghost="settled"]) {
+  isolation: isolate;
+}
+
+/* the aura: a warm wash with a slow sweep */
+:is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settled"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(
+      102deg,
+      transparent 38%,
+      color-mix(in oklch, var(--color-work-highlight) 72%, transparent) 50%,
+      transparent 62%
+    ),
+    radial-gradient(
+      135% 120% at 22% 12%,
+      var(--color-work-highlight) 0%,
+      var(--color-work-wash) 58%,
+      color-mix(in oklch, var(--color-work-accent) 11%, var(--color-work-wash)) 100%
+    );
+  /* the sweep travels exactly one tile, so the loop has no seam */
+  background-size:
+    200% 100%,
+    100% 100%;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 24%, transparent);
+}
+
+/* the bones: faint ink shapes that say something is forming (a title bar and two lines) */
+:is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settled"])::before {
+  --ghost-bone: color-mix(in oklch, var(--color-work-accent-ink) 8%, transparent);
+  --ghost-bone-strong: color-mix(in oklch, var(--color-work-accent-ink) 12%, transparent);
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: var(--radius-md);
+  background-image:
+    linear-gradient(var(--ghost-bone-strong) 0 0),
+    linear-gradient(var(--ghost-bone) 0 0),
+    linear-gradient(var(--ghost-bone) 0 0);
+  background-repeat: no-repeat;
+  background-size:
+    min(44%, 260px) 13px,
+    min(72%, 460px) 8px,
+    min(56%, 340px) 8px;
+  background-position:
+    16px 38px,
+    16px 66px,
+    16px 84px;
+  filter: blur(0.45px);
+  opacity: 0.7;
+}
+
+/* a short footprint (a line of prose) gets one centred bone */
+:is(.cb-ghost, [data-ghost-skeleton])[data-ghost-size="line"]:not([data-ghost="settled"])::before {
+  background-image: linear-gradient(var(--ghost-bone-strong) 0 0);
+  background-size: min(58%, 420px) 0.6em;
+  background-position: 12px 50%;
+}
+
+:is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settling"]):not(
+    [data-ghost="settled"]
+  )::after {
+  /* linear on purpose: an eased infinite sweep stutters at the seam */
+  animation: cb-ghost-shimmer 1.4s linear infinite;
+}
+
+@keyframes cb-ghost-shimmer {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -100% 0,
+      0 0;
+  }
+}
+
+/* the entrance of a fresh ghost */
+.cb-ghost[data-ghost="pending"] {
+  animation: cb-ghost-enter 0.3s var(--ease-out-quart) both;
+}
+
+@keyframes cb-ghost-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cb-ghost-label {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 3;
+  font: 500 9.5px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--color-work-accent-ink) 78%, transparent);
+}
+
+:is(.cb-ghost)[data-ghost-size="line"] .cb-ghost-label {
+  display: none;
+}
+
+/* ---------- reveal: the real block lands under the veil, then the veil lifts ---------- */
+
+[data-ghost="settling"] {
+  position: relative;
+  min-height: 0;
+}
+
+[data-ghost="settling"]::after {
+  animation:
+    cb-ghost-shimmer 1.4s linear infinite,
+    cb-ghost-veil-out var(--duration-veil) var(--ease-out-quart) forwards;
+}
+
+[data-ghost="settling"]::before {
+  animation: cb-ghost-veil-out var(--duration-veil) var(--ease-out-quart) forwards;
+}
+
+.cb-ghost[data-ghost="settling"] > *,
+.bn-block-outer[data-ghost="settling"] > .bn-block {
+  animation: cb-ghost-content-rise var(--duration-veil) var(--ease-out-quart);
+}
+
+[data-ghost="settling"] [data-assemble] {
+  animation: cb-ghost-assemble 0.36s var(--ease-out-quart) both;
+}
+
+[data-ghost="settling"] [data-assemble="1"] {
+  animation-delay: 0.06s;
+}
+[data-ghost="settling"] [data-assemble="2"] {
+  animation-delay: 0.12s;
+}
+[data-ghost="settling"] [data-assemble="3"] {
+  animation-delay: 0.18s;
+}
+[data-ghost="settling"] [data-assemble="4"] {
+  animation-delay: 0.24s;
+}
+[data-ghost="settling"] [data-assemble="5"] {
+  animation-delay: 0.3s;
+}
+[data-ghost="settling"] [data-assemble="6"] {
+  animation-delay: 0.36s;
+}
+[data-ghost="settling"] [data-assemble="7"] {
+  animation-delay: 0.42s;
+}
+
+@keyframes cb-ghost-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cb-ghost-content-rise {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes cb-ghost-assemble {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- lock: the block the agent is changing ---------- */
+
+[data-agent-active] {
+  position: relative;
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 48%, transparent),
+    0 0 0 5px color-mix(in oklch, var(--color-work-accent) 8%, transparent);
+  animation: cb-agent-active-pulse 2s ease-in-out infinite;
+}
+
+@keyframes cb-agent-active-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 48%, transparent),
+      0 0 0 5px color-mix(in oklch, var(--color-work-accent) 8%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 62%, transparent),
+      0 0 0 6px color-mix(in oklch, var(--color-work-accent) 13%, transparent);
+  }
+}
+
+.cb-writing-chip {
+  position: absolute;
+  top: -11px;
+  right: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 21px;
+  padding: 0 9px 0 8px;
+  border: 1px solid color-mix(in oklch, var(--color-work-accent-ink) 26%, transparent);
+  border-radius: 999px;
+  background: var(--color-work-wash);
+  color: var(--color-work-accent-ink);
+  font: 500 9.5px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: settle 0.22s var(--ease-out-quart) both;
+}
+
+.cb-writing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-work-accent);
+  animation: cb-breathe 1.6s ease-in-out infinite;
+}
+
+/* an existing block the agent reads or moves: a terracotta wash sweep */
+[data-agent-scan] {
+  position: relative;
+}
+
+[data-agent-scan]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 48%, transparent);
+  background:
+    linear-gradient(
+      100deg,
+      transparent 38%,
+      color-mix(in oklch, var(--color-work-accent) 18%, transparent) 50%,
+      transparent 62%
+    ),
+    linear-gradient(color-mix(in oklch, var(--color-work-accent) 6%, transparent) 0 0);
+  background-size:
+    200% 100%,
+    100% 100%;
+  animation: cb-agent-scan 1.4s linear infinite;
+}
+
+@keyframes cb-agent-scan {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* ---------- ghost ink: prose the agent is typing ---------- */
+
+.cb-ghost-ink {
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--color-work-highlight) 44%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 28%, transparent);
+  color: var(--color-faint, var(--color-muted-foreground));
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.cb-ghost-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.12em;
+  background: var(--color-work-accent-ink);
+}
+
+.cb-ghost-ink[data-idle] .cb-ghost-caret {
+  animation: cb-caret-blink 1.06s steps(1) infinite;
+}
+
+@keyframes cb-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- jump to latest ---------- */
+
+.cb-jump-seat {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.2s var(--ease-out-quart),
+    transform 0.2s var(--ease-out-quart);
+}
+
+.cb-jump-seat[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+
+.cb-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  box-shadow: var(--shadow-ambient-lg);
+  font: 500 12.5px/1.3 var(--font-sans);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out-quart);
+}
+
+.cb-jump-seat[data-visible] .cb-jump-pill {
+  pointer-events: auto;
+}
+
+.cb-jump-pill:hover {
+  border-color: var(--color-work-accent-ink);
+}
+
+.cb-jump-pill svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-work-accent-ink);
+}
+
+/* ---------- reduced motion: still states instead of loops ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settled"])::after {
+    animation: none;
+    background: var(--color-work-wash);
+  }
+
+  [data-ghost="settling"]::after,
+  [data-ghost="settling"]::before {
+    animation: none;
+    opacity: 0;
+  }
+
+  [data-agent-scan]::after {
+    animation: none;
+    background: color-mix(in oklch, var(--color-work-accent) 10%, transparent);
+  }
+
+  [data-agent-active],
+  .cb-ghost-ink[data-idle] .cb-ghost-caret {
+    animation: none;
+  }
+
+  [data-ghost="settling"] [data-assemble] {
+    animation: none !important;
+  }
+}

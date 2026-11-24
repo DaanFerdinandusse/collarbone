@@ -4,7 +4,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/agent/steps.ts",
+    "**/*.css"
+  ],
   "exports": {
     "./doc": "./src/doc/index.ts",
     "./blocks": "./src/blocks/index.ts",
@@ -17,6 +20,7 @@
     "./print": "./src/print/index.ts",
     "./print/*.css": "./src/print/*.css",
     "./testing": "./src/testing/index.ts",
+    "./testing/pdf": "./src/testing/pdf.ts",
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -26,6 +30,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.107",
+    "@ai-sdk/provider": "4.0.39",
     "@ai-sdk/react": "4.0.185",
     "@ai-sdk/workflow": "2.0.112",
     "@blocknote/core": "0.57.0",
@@ -42,6 +47,10 @@
     "lucide-react": "1.78.0",
     "nanoid": "6.0.2",
     "next": "16.4.6",
+    "pdfjs-dist": "6.5.438",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.43.1",
     "puppeteer-core": "25.11.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

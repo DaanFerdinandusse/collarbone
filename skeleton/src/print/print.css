@@ -1,0 +1,101 @@
+/*
+ * Print rules for the print page (the PDF) and for printing the read page from the browser.
+ * Paper: A4. For US Letter change the size below to `letter portrait` (the PDF tests read this rule).
+ * Chromium lessons: break-inside is ignored on flex and grid items and on an element taller than a page, so the
+ * document is block flow, a keep-together wrapper is a plain block, and a tall block declares splitAt seams.
+ */
+
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 16mm;
+  /* The whole sheet is paper, margins included (the root background stops at the margins). */
+  background: var(--color-background, oklch(0.94 0.02 76));
+}
+
+/* Pagination rules from the block definitions (DocumentView sets the classes and the keep groups). */
+.cb-keep-together,
+.cb-keep-group {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.cb-keep-with-next {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+:where(.cb-doc) :where(p, li, blockquote) {
+  orphans: 3;
+  widows: 3;
+}
+
+:where(.cb-doc) :where(img, svg, video, canvas, figure, tr) {
+  break-inside: avoid;
+}
+
+/* The print page on screen: one sheet at paper width. */
+@media screen {
+  .cb-print-page {
+    min-height: 100dvh;
+    padding: 32px 0;
+    background: var(--color-surface, oklch(0.929 0.021 75));
+  }
+
+  .cb-print-page > .cb-doc {
+    width: 210mm;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 14mm;
+    background: var(--color-background, oklch(0.94 0.02 76));
+  }
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--color-background, oklch(0.94 0.02 76));
+  }
+
+  .cb-print-page,
+  .cb-read-page {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .cb-print-page > .cb-doc,
+  .cb-read-page > .cb-doc {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cb-doc,
+  .cb-doc * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Blurred shadows rasterise into heavy grey boxes in a PDF. */
+  .cb-doc *,
+  .cb-doc *::before,
+  .cb-doc *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* An image is never taller than the shortest page area (Letter: 279mm minus margins). */
+  :where(.cb-doc img, .cb-doc svg, .cb-doc video, .cb-doc canvas) {
+    max-height: 240mm;
+    object-fit: contain;
+  }
+
+  .cb-doc > :last-child {
+    margin-bottom: 0;
+  }
+}

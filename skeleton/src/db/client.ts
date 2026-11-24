@@ -1,5 +1,6 @@
 // The runtime driver switch: DATABASE_URL set -> Neon (WebSocket Pool, real transactions);
-// unset -> PGlite in .collarbone/pg under the app's working directory, migrated at first use.
+// unset -> PGlite in .collarbone/pg under the app's working directory (or COLLARBONE_PGLITE_DIR, which
+// the end-to-end tests point at a fresh folder), migrated at first use.
 // One instance per process, kept on globalThis so dev reloads do not open the data folder twice.
 
 import type { PGlite } from "@electric-sql/pglite"
@@ -36,7 +37,7 @@ export function getDb(): Promise<DB> {
 
 async function connect(): Promise<DB> {
   const url = process.env.DATABASE_URL
-  return url ? connectPostgres(url) : createPgliteDb(pgliteDataDir())
+  return url ? connectPostgres(url) : createPgliteDb(process.env.COLLARBONE_PGLITE_DIR || pgliteDataDir())
 }
 
 export async function connectPostgres(connectionString: string): Promise<DB> {

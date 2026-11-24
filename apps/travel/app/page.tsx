@@ -1,11 +1,17 @@
+import { Home } from "@collarbone/skeleton/ui"
+import { redirect } from "next/navigation"
 import app from "../collarbone.config"
+import { api } from "../collarbone.server"
 
-// Placeholder until the skeleton shell lands (ui/ and client/ are built by later engineers).
-export default function HomePage() {
-  return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="text-2xl font-semibold">{app.name}</h1>
-      <p className="mt-2">Collarbone app scaffold. {app.registry.customTypes.length} custom blocks registered.</p>
-    </main>
-  )
+// The list of documents changes on every visit.
+export const dynamic = "force-dynamic"
+
+async function create() {
+  "use server"
+  const { docId } = await api.createWorkspace()
+  redirect(`/w/${encodeURIComponent(docId)}`)
+}
+
+export default async function HomePage() {
+  return <Home app={app} workspaces={await api.listWorkspaces()} create={create} />
 }

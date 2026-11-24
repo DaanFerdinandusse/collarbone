@@ -9,6 +9,9 @@ import type { Applied, BlockContent, BlockId, Doc } from "../doc"
 /** A chat message as the UI renders it. The runtime may narrow the data and tool part types. */
 export type ChatMessage = UIMessage
 
+/** The errorText of a tool call that was still running when the person stopped the turn. */
+export const STOPPED_TOOL_ERROR = "Stopped before this step finished."
+
 export type ChatStatus = "idle" | "submitted" | "streaming" | "reconnecting" | "offline" | "error"
 
 export interface ChatSession {

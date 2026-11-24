@@ -1,0 +1,28 @@
+/*
+ * Travel theme: document fonts and document roles only (contract section 10). The app layout imports it
+ * after the skeleton tokens. The --color-work-* tokens are never touched here.
+ *
+ * Fonts: the travel document is set in Playfair Display (display: titles, figures, times) and Cormorant
+ * Garamond (document: prose, descriptions), with Hanken Grotesk for card text and IBM Plex Mono for labels.
+ * The layout loads them with next/font as the skeleton's four faces:
+ *   --font-display-face   Playfair Display, 500/600/700, normal and italic
+ *   --font-document-face  Cormorant Garamond, 400/500/600, normal and italic
+ *   --font-sans-face      Hanken Grotesk
+ *   --font-mono-face      IBM Plex Mono, 400/500
+ *
+ * Scoped to the document containers (.doc-scope in the editor, .cb-doc on the read and print pages);
+ * `:root` puts these rules above the skeleton's own rules for those classes, whatever the stylesheet order.
+ */
+
+:root .doc-scope,
+:root .cb-doc {
+  /* Cormorant sets small: the prose scale runs a step larger than the skeleton's. */
+  --doc-p-size: 18px;
+  --doc-p-lh: 1.55;
+  --doc-h2-size: 26px;
+  --doc-quote-size: 23px;
+
+  /* Headings and prose in ink; the warm accent is kept for labels, times and rules. */
+  --color-heading: var(--color-foreground);
+  --color-body: var(--color-foreground);
+}

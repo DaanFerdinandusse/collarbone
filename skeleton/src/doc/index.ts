@@ -10,7 +10,7 @@ export { replay, entriesAfterGap } from "./replay"
 export { seeDocument, seeBlocks, seeResult, expectedVFor, changesSinceSeen } from "./seen"
 export type { SeenRevisions, ChangesSinceSeen } from "./seen"
 export { diffDocs } from "./diff"
-export { outline, documentOutline, outlineLine, blockText } from "./outline"
+export { outline, documentOutline, documentTitle, outlineLine, blockText } from "./outline"
 export {
   createClientSync,
   editLocal,

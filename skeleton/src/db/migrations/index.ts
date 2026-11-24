@@ -13,5 +13,18 @@ export const migrations: readonly EmbeddedMigration[] = [
       "CREATE UNIQUE INDEX \"doc_ops_doc_id_op_id\" ON \"doc_ops\" USING btree (\"doc_id\",\"op_id\");",
       "CREATE INDEX \"files_chat_id\" ON \"files\" USING btree (\"chat_id\");"
     ]
+  },
+  {
+    "tag": "0001_naive_polaris",
+    "hash": "4c7903dc88712b2b73b496acc203f26b3b40baa4ade40e1565272b4ad2069b84",
+    "statements": [
+      "CREATE TABLE \"chat_turns\" (\n\t\"turn_id\" text PRIMARY KEY NOT NULL,\n\t\"chat_id\" text NOT NULL,\n\t\"run_id\" text,\n\t\"status\" text DEFAULT 'running' NOT NULL,\n\t\"error\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"finished_at\" timestamp with time zone\n);",
+      "CREATE TABLE \"chats\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"doc_id\" text NOT NULL,\n\t\"messages\" jsonb DEFAULT '[]'::jsonb NOT NULL,\n\t\"status\" text DEFAULT 'idle' NOT NULL,\n\t\"active_turn_id\" text,\n\t\"active_run_id\" text,\n\t\"stop_requested_at\" timestamp with time zone,\n\t\"last_error\" text,\n\t\"pending_run_id\" text,\n\t\"pending_turn_id\" text,\n\t\"pending_since\" timestamp with time zone,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);",
+      "ALTER TABLE \"chat_turns\" ADD CONSTRAINT \"chat_turns_chat_id_chats_id_fk\" FOREIGN KEY (\"chat_id\") REFERENCES \"public\".\"chats\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"chats\" ADD CONSTRAINT \"chats_doc_id_documents_id_fk\" FOREIGN KEY (\"doc_id\") REFERENCES \"public\".\"documents\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "CREATE INDEX \"chat_turns_chat_id\" ON \"chat_turns\" USING btree (\"chat_id\");",
+      "CREATE UNIQUE INDEX \"chats_doc_id\" ON \"chats\" USING btree (\"doc_id\");",
+      "ALTER TABLE \"files\" ADD CONSTRAINT \"files_chat_id_chats_id_fk\" FOREIGN KEY (\"chat_id\") REFERENCES \"public\".\"chats\"(\"id\") ON DELETE cascade ON UPDATE no action;"
+    ]
   }
 ]

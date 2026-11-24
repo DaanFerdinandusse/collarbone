@@ -1,0 +1,152 @@
+/* Styles of the contract kit's sample blocks (an app keeps its block styles in its own CSS). */
+
+.sample-card {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid var(--doc-line);
+  border-radius: 7px;
+  background: var(--color-card, oklch(0.974 0.014 80));
+}
+
+.sample-card__media {
+  margin: 0;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-surface, oklch(0.929 0.021 75));
+}
+
+.sample-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sample-card__text {
+  min-width: 0;
+}
+
+.sample-card__kicker {
+  margin: 0 0 6px;
+  color: var(--doc-accent-ink);
+  font: 600 11px/1.3 var(--doc-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sample-card__title {
+  margin: 0;
+  font: 600 19px/1.25 var(--doc-font-display);
+  text-wrap: balance;
+}
+
+.sample-card__body {
+  margin: 8px 0 0;
+}
+
+.sample-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sample-card__meta li {
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--doc-hairline);
+  border-radius: 2px;
+  font: 400 12px/1.4 var(--doc-font-mono);
+}
+
+@container doc (max-width: 560px) {
+  .sample-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px;
+  }
+}
+
+.sample-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.sample-table caption {
+  margin-bottom: 8px;
+  color: var(--doc-accent-ink);
+  font: 600 11px/1.3 var(--doc-font-mono);
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.sample-table th,
+.sample-table td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--doc-hairline);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.sample-table td {
+  width: 32%;
+  padding-left: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sample-table small {
+  display: block;
+  color: var(--doc-graphite);
+  font-size: 13px;
+}
+
+.sample-table__total th,
+.sample-table__total td {
+  border-bottom: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sample-stats__title {
+  margin: 0 0 12px;
+  color: var(--doc-accent-ink);
+  font: 600 11px/1.3 var(--doc-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sample-stats__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  border-top: 1px solid var(--doc-hairline);
+  border-bottom: 1px solid var(--doc-hairline);
+}
+
+.sample-stats__item {
+  min-width: 0;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.sample-stats__value {
+  margin: 0;
+  color: var(--doc-accent-ink);
+  font: 600 22px/1.15 var(--doc-font-display);
+}
+
+.sample-stats__label {
+  margin: 4px 0 0;
+  color: var(--doc-graphite);
+  font: 400 10px/1.3 var(--doc-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

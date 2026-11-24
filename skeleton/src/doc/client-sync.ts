@@ -170,23 +170,27 @@ export function rebase(
   dirty: ReadonlySet<BlockId>,
 ): Block[] {
   const localOrder = local.map((block) => block.id)
+  const localIndex = new Map(localOrder.map((id, i) => [id, i]))
   const localById = new Map(local.map((block) => [block.id, block]))
   let working: Block[] = [...newBase.blocks]
-  const has = (id: BlockId): boolean => working.some((block) => block.id === id)
+  // Membership index kept in step with `working`, so rebasing a long document stays linear per op.
+  const present = new Set(working.map((block) => block.id))
+  const has = (id: BlockId): boolean => present.has(id)
 
   // The nearest block before `id` in the person's order that exists in the working document.
   const anchorFor = (id: BlockId | null): BlockId | null => {
     if (id === null) return null
-    for (let i = localOrder.indexOf(id); i >= 0; i--) if (has(localOrder[i])) return localOrder[i]
+    for (let i = localIndex.get(id) ?? -1; i >= 0; i--) if (has(localOrder[i])) return localOrder[i]
     return has(id) ? id : null
   }
   const placeAfter = (block: Block, after: BlockId | null): void => {
     const rest = working.filter((b) => b.id !== block.id)
     const index = after === null ? 0 : rest.findIndex((b) => b.id === after) + 1
     working = [...rest.slice(0, index), block, ...rest.slice(index)]
+    present.add(block.id)
   }
   const precedingId = (id: BlockId): BlockId | null => {
-    const index = localOrder.indexOf(id)
+    const index = localIndex.get(id) ?? -1
     return index > 0 ? localOrder[index - 1] : null
   }
   const withLocalContent = (id: BlockId): Block => {
@@ -200,6 +204,7 @@ export function rebase(
     switch (op.kind) {
       case "remove":
         working = working.filter((block) => block.id !== op.id)
+        present.delete(op.id)
         break
       case "insert":
         covered.add(op.block.id)

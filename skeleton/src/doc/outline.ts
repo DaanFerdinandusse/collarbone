@@ -10,6 +10,23 @@ import type { Block, Doc } from "./types"
 
 const PREVIEW_MAX = 80
 
+const TITLE_MAX = 80
+
+/**
+ * The name to show for a document: its own title, or else the first heading or `title` field of a custom
+ * block (a cover, a header), cut at a word to at most 80 characters. Empty when it has neither.
+ */
+export function documentTitle(doc: Pick<Doc, "title" | "blocks">): string {
+  const own = squash(doc.title)
+  if (own) return own
+  for (const block of doc.blocks) {
+    const data = block.data as Record<string, unknown> | null
+    const text = block.type === "heading" ? blockText(block) : !isTextBlockType(block.type) && typeof data?.title === "string" ? squash(data.title) : ""
+    if (text) return text.length <= TITLE_MAX ? text : `${text.slice(0, TITLE_MAX).replace(/\s+\S*$/, "")}…`
+  }
+  return ""
+}
+
 export function outline(blocks: readonly Block[]): string {
   return blocks.map(outlineLine).join("\n")
 }
