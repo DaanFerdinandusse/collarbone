@@ -21,7 +21,7 @@ The contract is the `blocks` steering file and `docs/adding-a-block.md`. Never e
      unbroken word, maximum list length, every optional field filled);
    - `pdf: { keepTogether, keepWithNext, splitAt }` as the block needs, and `skeleton: { minHeight }` (the final
      height of `typical`);
-   - `Render({ data, mode, edit })`: one hook-free render; container queries on `doc`; tokens only; `edit` only when
+   - `Render({ data, mode, edit, doc })`: one hook-free render; a number that follows from other blocks is computed from `doc.blocks`, never stored (give the block a `fixtureDoc`); container queries on `doc`; tokens only; `edit` only when
      present; `data-field="<path>"` on the seat of every optional field; in `read`/`print` an empty optional field
      renders nothing; in `edit`, `data-edit-only` on the seat of an empty optional field and `data-edit-overlay` on a
      control laid over an image. Placeholder text never equals a label shown in read mode.

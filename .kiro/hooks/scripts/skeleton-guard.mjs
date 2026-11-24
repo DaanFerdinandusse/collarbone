@@ -24,9 +24,10 @@ function collectPaths(value, key, out) {
 const input = event.tool_input ?? {}
 const paths = collectPaths(input, null, [])
 
-// Shell tools: catch the obvious ways to write a file under skeleton/ from a command line.
+// Shell tools: catch the obvious ways to write a file under skeleton/ from a command line. The package
+// name "@collarbone/skeleton/..." inside a command (an import line in a heredoc) is not a path.
 const command = typeof input.command === 'string' ? input.command : ''
-const shellWrite = /(>>?|\btee\b|\bsed\s+-i|\bperl\s+-pi|\bmv\b|\bcp\b|\brm\b|\btouch\b|\bmkdir\b|\bgit\s+(checkout|restore|apply)\b)[^|;&]*?(^|[\s'"=/.])skeleton\//
+const shellWrite = /(>>?|\btee\b|\bsed\s+-i|\bperl\s+-pi|\bmv\b|\bcp\b|\brm\b|\btouch\b|\bmkdir\b|\bgit\s+(checkout|restore|apply)\b)[^|;&]*?(^|[\s'"=/.])(?<!@collarbone\/)skeleton\//
 if (command && shellWrite.test(command)) paths.push('skeleton/(shell command)')
 
 const hit = paths.map((p) => toRelative(root, p)).find((rel) => rel === 'skeleton' || rel.startsWith('skeleton/'))

@@ -62,7 +62,7 @@ function renderBlock(type: string, input: unknown, mode: RenderMode | "edit"): R
   const definition = entry.definition!
   const data = parsed.data as Record<string, unknown>
   const content =
-    mode === "edit" ? definition.Render({ data, mode, edit: fakeEdit(data) }) : definition.Render({ data, mode })
+    mode === "edit" ? definition.Render({ data, mode, edit: fakeEdit(data), doc: { blocks: [] } }) : definition.Render({ data, mode, doc: { blocks: [] } })
   const classes = ["cb-block", "cb-custom"]
   if (entry.pdf.keepTogether) classes.push("cb-keep-together")
   if (entry.pdf.keepWithNext) classes.push("cb-keep-with-next")

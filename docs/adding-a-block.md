@@ -31,7 +31,7 @@ export default defineBlock({
   },
   pdf: { keepTogether: true, keepWithNext: false },
   skeleton: { minHeight: 180 },
-  Render({ data, mode, edit }) {
+  Render({ data, mode, edit, doc }) {
     /* one render for edit, read and print */
   },
 })

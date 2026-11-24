@@ -123,4 +123,22 @@ describe("DocumentView", () => {
     expect(html).toContain("<span>evil</span>")
     expect(html).toContain(`<a class="cb-link" href="#day-2">day 2</a>`)
   })
+
+  test("a block can read the document: a total over the cards before it", () => {
+    const count = defineBlock({
+      type: "count",
+      title: "Count",
+      agent: { whenToUse: "Counts the cards." },
+      schema: z.object({ label: z.string() }),
+      fixtures: { typical: { label: "Cards" }, minimal: { label: "c" }, extreme: { label: "c" } },
+      Render: ({ data, doc }) => <p className="count">{`${data.label}: ${doc.blocks.filter((b) => b.type === "card").length}`}</p>,
+    })
+    const both = createRegistry([card, count])
+    const blocks = [block("card", { title: "One" }), block("card", { title: "Two" }), block("count", { label: "Cards" })]
+    expect(renderToStaticMarkup(<DocumentView doc={{ blocks }} registry={both} mode="read" />)).toContain("Cards: 2")
+    // A test may render one block of a larger document.
+    const alone = renderToStaticMarkup(<DocumentView doc={{ blocks: [blocks[2]] }} registry={both} mode="print" context={{ blocks }} />)
+    expect(alone).toContain("Cards: 2")
+    expect(alone).not.toContain("One")
+  })
 })

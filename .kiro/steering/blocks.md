@@ -28,9 +28,16 @@ export default defineBlock({
   fixtures: { typical: {...}, minimal: {...}, extreme: {...} },
   pdf: { keepTogether: true },                   // keepWithNext, splitAt: see "Print" below
   skeleton: { minHeight: 180 },                  // footprint reserved while it streams (default 96)
-  Render({ data, mode, edit }) { ... },          // mode: 'edit' | 'read' | 'print'
+  Render({ data, mode, edit, doc }) { ... },     // mode: 'edit' | 'read' | 'print'; doc: the whole document
 })
 ```
+
+**Numbers that follow from other blocks are computed, never stored.** `doc.blocks` is the whole document in order
+(`{ id, type, data }` each, this block included). A totals block reads the line-item blocks and adds them up in
+its render; a summary block counts the days. Do not put such a number in the schema: the agent gets sums wrong
+and a stored sum goes stale when the person edits a row. A block only ever changes its own data. Guard for a
+document without the blocks you read (show nothing or a zero), and give the definition a
+`fixtureDoc: [{ type, data }, ...]` so the contract tests render your fixtures with those blocks before it.
 
 Then import it in `apps/<app>/collarbone.config.ts` and add it to `blocks: [...]`. Nothing else: the engine derives
 the BlockNote spec, the agent's tool schema, the agent's block catalog, the insert menu, the read and print renders
@@ -171,3 +178,16 @@ registration. Test files there end in `.test.ts`.
 5. Look at it: the browser server (Playwright MCP) at 390 px wide and as a PDF of the print page `/d/<docId>/print`.
 
 Human-readable version: #[[file:docs/adding-a-block.md]]
+
+## What tripped earlier builds
+
+- **A placeholder equal to a default label.** A heading that defaults to "Roof layout" with the edit placeholder
+  "Roof layout" is a placeholder leak: the contract test sees the placeholder text on the read page. Use a
+  placeholder that says what to type ("Name this roof plane").
+- **`keepWithNext` on a tall block.** A cover or another tall block with `keepWithNext` can be impossible to place
+  when two of them follow each other; the PDF suite generates such documents. Use `keepTogether` alone for tall
+  blocks and `keepWithNext` for headers.
+- **A fixture that breaks its own schema** (a list longer than its `.max()`) is not a type error. It fails when the
+  config is imported, as a `RegistryError`, which you see when `pnpm test:blocks` starts.
+- **A total row at the foot of a table** needs `break-before: avoid` (or to sit in one unsplittable group with the
+  last row), or it lands alone on the next page when the table splits.

@@ -23,10 +23,21 @@ export interface BlockEdit<T> {
   text(field: TextFieldKey<T>, options?: TextFieldOptions): ReactNode
 }
 
+/**
+ * The whole document as a block may read it, in order. For content that follows from other blocks:
+ * a total over the line items above it, a summary of the days. Read only; a block changes only its
+ * own data. What can be computed should be computed here and never stored, so it cannot be wrong.
+ */
+export interface DocContext {
+  blocks: readonly { id: string; type: string; data: unknown }[]
+}
+
 export interface BlockRenderProps<T> {
   data: T
   mode: RenderMode
   edit?: BlockEdit<T>
+  /** The document this block is in (the block itself included). */
+  doc: DocContext
 }
 
 export interface BlockPdfOptions {
@@ -60,6 +71,11 @@ export interface BlockDefinition<S extends BlockSchema = BlockSchema> {
   /** The one data contract: what the agent writes is what is stored. */
   schema: S
   fixtures: BlockFixtures<z.input<S>>
+  /**
+   * For a block that reads `doc`: the other blocks that stand before it when its fixtures are
+   * rendered in the contract tests (for a totals block, a table of line items).
+   */
+  fixtureDoc?: readonly { type: string; data: unknown }[]
   pdf?: BlockPdfOptions
   /** Footprint reserved while the block streams in (the settled layout rule). */
   skeleton?: { minHeight: number }

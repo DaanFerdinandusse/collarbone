@@ -7,7 +7,7 @@
 import { Component, createContext, useContext, type ReactNode } from "react"
 import type { z } from "zod"
 
-import type { BlockEdit, TextFieldKey, TextFieldOptions } from "../blocks/define-block"
+import type { BlockEdit, DocContext, TextFieldKey, TextFieldOptions } from "../blocks/define-block"
 import type { BlockEntry } from "../blocks/registry"
 import { FieldText } from "./field-text"
 
@@ -17,6 +17,9 @@ export interface EditorWork {
 }
 
 export const EditorWorkContext = createContext<EditorWork>({ lockedIds: new Set() })
+
+/** The document the editor shows, for blocks that read other blocks (a total over the line items). */
+export const EditorDocContext = createContext<DocContext>({ blocks: [] })
 
 /** The part of the BlockNote editor a custom block's edit seam needs. */
 export interface BlockWriter {
@@ -89,6 +92,7 @@ export function QuietCard({ children }: { children: ReactNode }) {
 
 export function CustomBlockView({ entry, block, writer }: { entry: BlockEntry; block: { id: string; props: Record<string, unknown> }; writer: BlockWriter }) {
   const { lockedIds } = useContext(EditorWorkContext)
+  const doc = useContext(EditorDocContext)
   const definition = entry.definition
   if (!definition) return null
   const raw = parseDataProp(block.props.data)
@@ -101,7 +105,7 @@ export function CustomBlockView({ entry, block, writer }: { entry: BlockEntry; b
   return (
     <div className="cb-block cb-custom" data-block-type={entry.type}>
       <RenderBoundary type={entry.type}>
-        <Render data={data} mode="edit" edit={edit} />
+        <Render data={data} mode="edit" edit={edit} doc={doc} />
       </RenderBoundary>
     </div>
   )

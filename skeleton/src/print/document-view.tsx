@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react"
 
+import type { DocContext } from "../blocks/define-block"
 import type { BlockEntry, Registry } from "../blocks/registry"
 import { isEmptyTextBlock, InlineText, TextBlockBody } from "../blocks/text-render"
 import type { Block, Doc } from "../doc"
@@ -15,6 +16,8 @@ export interface DocumentViewProps {
   doc: Pick<Doc, "blocks">
   registry: Registry
   mode: DocumentViewMode
+  /** What the blocks read as `doc`; the document itself unless a test renders one block of a larger one. */
+  context?: DocContext
 }
 
 interface Shown {
@@ -115,13 +118,13 @@ function keepGroups(groups: readonly Group[]): Group[] {
   return out
 }
 
-function CustomBlock({ item, mode, inKeepGroup }: { item: Shown; mode: DocumentViewMode; inKeepGroup: boolean }): ReactNode {
+function CustomBlock({ item, mode, inKeepGroup, context }: { item: Shown; mode: DocumentViewMode; inKeepGroup: boolean; context: DocContext }): ReactNode {
   const definition = item.entry.definition
   if (!definition) return null
   let content: ReactNode
   // Called as a function so one block that throws renders nothing instead of failing the page (promise 5).
   try {
-    content = definition.Render({ data: item.data as Record<string, unknown>, mode })
+    content = definition.Render({ data: item.data as Record<string, unknown>, mode, doc: context })
   } catch (error) {
     console.error(`[collarbone] block ${item.block.id} (${item.block.type}) failed to render`, error)
     return null
@@ -166,15 +169,25 @@ function splitRules(shown: readonly Shown[]): string {
   return [...rules.values()].join("\n").replaceAll("<", "\\3c ")
 }
 
-function SingleBlock({ item, mode, inKeepGroup = false }: { item: Shown; mode: DocumentViewMode; inKeepGroup?: boolean }): ReactNode {
+function SingleBlock({
+  item,
+  mode,
+  context,
+  inKeepGroup = false,
+}: {
+  item: Shown
+  mode: DocumentViewMode
+  context: DocContext
+  inKeepGroup?: boolean
+}): ReactNode {
   return item.entry.kind === "text" ? (
     <TextBlock item={item} inKeepGroup={inKeepGroup} />
   ) : (
-    <CustomBlock item={item} mode={mode} inKeepGroup={inKeepGroup} />
+    <CustomBlock item={item} mode={mode} inKeepGroup={inKeepGroup} context={context} />
   )
 }
 
-export function DocumentView({ doc, registry, mode }: DocumentViewProps): ReactNode {
+export function DocumentView({ doc, registry, mode, context = doc }: DocumentViewProps): ReactNode {
   const shown = shownBlocks(doc.blocks, registry)
   const css = splitRules(shown)
   return (
@@ -189,12 +202,12 @@ export function DocumentView({ doc, registry, mode }: DocumentViewProps): ReactN
               return (
                 <div key={group.members[0].block.id} className={group.keepWithNext ? "cb-keep-group cb-keep-with-next" : "cb-keep-group"}>
                   {group.members.map((item) => (
-                    <SingleBlock key={item.block.id} item={item} mode={mode} inKeepGroup />
+                    <SingleBlock key={item.block.id} item={item} mode={mode} inKeepGroup context={context} />
                   ))}
                 </div>
               )
             case "block":
-              return <SingleBlock key={group.item.block.id} item={group.item} mode={mode} />
+              return <SingleBlock key={group.item.block.id} item={group.item} mode={mode} context={context} />
           }
         })}
       </article>

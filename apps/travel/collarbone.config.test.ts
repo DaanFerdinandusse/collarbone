@@ -43,9 +43,9 @@ describe("travel app config", () => {
       for (const fixture of Object.values(entry.definition.fixtures as Record<string, unknown>)) {
         const data = entry.schema.parse(fixture)
         for (const mode of ["read", "print"] as const) {
-          expect(renderToStaticMarkup(entry.definition.Render({ data, mode }))).not.toBe("")
+          expect(renderToStaticMarkup(entry.definition.Render({ data, mode, doc: { blocks: [] } }))).not.toBe("")
         }
-        expect(renderToStaticMarkup(entry.definition.Render({ data, mode: "edit", edit }))).not.toBe("")
+        expect(renderToStaticMarkup(entry.definition.Render({ data, mode: "edit", edit, doc: { blocks: [] } }))).not.toBe("")
       }
     }
   })
@@ -70,7 +70,7 @@ describe("travel app config", () => {
         { label: "Discount", amount: -50 },
       ],
     })
-    const html = renderToStaticMarkup(priceTable.Render({ data, mode: "read" }))
+    const html = renderToStaticMarkup(priceTable.Render({ data, mode: "read", doc: { blocks: [] } }))
     expect(html).toContain("€745.50")
     expect(html).toContain("€372.75 per person")
   })

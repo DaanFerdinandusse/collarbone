@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react"
 
+import type { DocContext } from "../blocks/define-block"
 import type { Registry } from "../blocks/registry"
 import type { Ghost } from "../client/types"
 import { inlineText, type InlineContent } from "../doc/text"
@@ -36,7 +37,7 @@ function GhostText({ ghost, minHeight }: { ghost: Ghost; minHeight: number }) {
   }
 }
 
-function GhostBlock({ ghost, registry }: { ghost: Ghost; registry: Registry }) {
+function GhostBlock({ ghost, registry, doc }: { ghost: Ghost; registry: Registry; doc: DocContext }) {
   const entry = registry.entry(ghost.type)
   if (!entry) return null
   const minHeight = entry.skeleton.minHeight
@@ -51,7 +52,7 @@ function GhostBlock({ ghost, registry }: { ghost: Ghost; registry: Registry }) {
   let content: ReturnType<NonNullable<typeof entry.definition>["Render"]> = null
   if (parsed.success && entry.definition) {
     try {
-      content = entry.definition.Render({ data: parsed.data, mode: "read" })
+      content = entry.definition.Render({ data: parsed.data, mode: "read", doc })
     } catch {
       content = null
     }
@@ -80,6 +81,6 @@ function GhostBlock({ ghost, registry }: { ghost: Ghost; registry: Registry }) {
 }
 
 /** One tool call's ghosts, in order: the content of one widget in the editor. */
-export function GhostGroup({ ghosts, registry }: { ghosts: readonly Ghost[]; registry: Registry }) {
-  return ghosts.map((ghost) => <GhostBlock key={ghost.id} ghost={ghost} registry={registry} />)
+export function GhostGroup({ ghosts, registry, doc }: { ghosts: readonly Ghost[]; registry: Registry; doc: DocContext }) {
+  return ghosts.map((ghost) => <GhostBlock key={ghost.id} ghost={ghost} registry={registry} doc={doc} />)
 }

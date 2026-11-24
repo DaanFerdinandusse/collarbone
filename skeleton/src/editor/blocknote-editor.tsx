@@ -21,7 +21,7 @@ import type { Ghost } from "../client/types"
 import type { BlockId } from "../doc/types"
 import { JumpPill } from "../ui/work/work"
 import { applyToEditor, editorContent, setWork, type EditorWriter } from "./apply"
-import { EditorWorkContext } from "./custom-block"
+import { EditorDocContext, EditorWorkContext } from "./custom-block"
 import type { DocumentEditorProps } from "./document-editor"
 import { editorOptions } from "./editor-options"
 import { GhostGroup } from "./ghost-view"
@@ -250,6 +250,7 @@ export default function BlockNoteDocumentEditor({ session, registry, view }: Doc
   return (
     <div ref={root} className="cb-doc cb-editor" data-view={view} data-working={working ? "" : undefined} onBlur={onBlur}>
       <EditorWorkContext.Provider value={workValue}>
+        <EditorDocContext.Provider value={session.doc}>
         <BlockNoteView
           editor={editor}
           theme={THEME}
@@ -265,8 +266,9 @@ export default function BlockNoteDocumentEditor({ session, registry, view }: Doc
           <SuggestionMenuController triggerCharacter="/" getItems={getItems} />
           <FormattingToolbarController formattingToolbar={CollarboneToolbar} />
         </BlockNoteView>
+        </EditorDocContext.Provider>
       </EditorWorkContext.Provider>
-      {groups.map((group) => createPortal(<GhostGroup ghosts={group.ghosts} registry={registry} />, hostFor(group.key), group.key))}
+      {groups.map((group) => createPortal(<GhostGroup ghosts={group.ghosts} registry={registry} doc={session.doc} />, hostFor(group.key), group.key))}
       <div className="cb-editor-pill" aria-hidden={!(away && working)}>
         <JumpPill visible={away && working} onJump={jump} />
       </div>

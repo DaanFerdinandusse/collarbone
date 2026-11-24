@@ -89,6 +89,29 @@ shape, not its blocks.
 10. **Check the skeleton is untouched:** `git status skeleton/` must be clean. If it is not, revert and report the
     missing extension point instead.
 
+## What tripped earlier builds
+
+Found while two apps (`apps/quote`, `apps/solar`) were built from this file:
+
+- **Fonts.** The copied `app/layout.tsx` loads the travel app's four fonts. Replace the four `next/font` imports;
+  keep the variable names.
+- **The example block.** `blocks/callout.tsx` is referenced by the generated config and mock script. When you
+  delete it, rewrite both in the same step, or typecheck fails in between.
+- **Register blocks as you write them.** The block-created hook runs typecheck and the block contract for every new
+  block file; a block that is not in `collarbone.config.ts` yet is not tested.
+- **Mock script.** `update_block` input is `{ id, data: { type, ...fields } }`: `data` carries the block's `type`.
+  Every tool step needs a `say` step before the next one: two tool steps in a row are one model call and both see
+  the same outline, so the second anchors in the wrong place. The server does not reload a mock script after an
+  edit: restart it.
+- **Driving a turn from a script.** `POST /api/chats/<chatId>/messages` takes
+  `{ message: { id, role: "user", parts: [{ type: "text", text }] }, turnId: <a UUID> }`.
+  `POST /api/workspaces` with `{ title }` returns `{ docId, chatId }`.
+- **Sums across blocks.** A block reads the document through `doc` (see the blocks steering). Compute totals from
+  the blocks they add up; never ask the agent to type a sum.
+- **Asking before writing.** An instruction such as "ask for what is missing before you write" makes a real model
+  ask questions instead of drafting. Prefer: draft with what is known, leave unknown optional fields out, and
+  list what is missing in the closing line.
+
 ## If the skeleton really has a gap
 
 Stop. Describe the gap (what the app needs, why config and blocks cannot express it) and propose the smallest

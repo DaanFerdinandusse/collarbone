@@ -4,7 +4,7 @@ import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { DocumentView, type DocumentViewMode } from "../../print/document-view"
-import type { BlockEdit, TextFieldOptions } from "../define-block"
+import type { BlockEdit, DocContext, TextFieldOptions } from "../define-block"
 import type { BlockEntry, Registry } from "../registry"
 
 /** A block's Render threw: the document view would quietly show nothing, the kit reports it. */
@@ -15,15 +15,22 @@ export class RenderFailure extends Error {
 /** The document view of a document that holds just this block. Throws RenderFailure when Render throws. */
 export function blockHtml(registry: Registry, type: string, data: unknown, mode: DocumentViewMode): string {
   const definition = registry.definition(type)
+  const context = contextFor(registry, type, data)
   if (definition) {
     try {
-      renderToStaticMarkup(createElement(() => definition.Render({ data: data as Record<string, unknown>, mode })))
+      renderToStaticMarkup(createElement(() => definition.Render({ data: data as Record<string, unknown>, mode, doc: context })))
     } catch (error) {
       throw new RenderFailure(`Render throws in ${mode} mode: ${(error as Error).message}`)
     }
   }
   const doc = { blocks: [{ id: "b0", type, data, v: 1, by: "agent" as const }] }
-  return renderToStaticMarkup(createElement(DocumentView, { doc, registry, mode }))
+  return renderToStaticMarkup(createElement(DocumentView, { doc, registry, mode, context }))
+}
+
+/** What the block reads as `doc` in the kit: its `fixtureDoc` blocks, then the block itself. */
+export function contextFor(registry: Registry, type: string, data: unknown): DocContext {
+  const before = registry.definition(type)?.fixtureDoc ?? []
+  return { blocks: [...before.map((block, index) => ({ id: `ctx${index}`, type: block.type, data: block.data })), { id: "b0", type, data }] }
 }
 
 export interface Placeholders {
@@ -66,7 +73,7 @@ export function declaredPlaceholders(entry: BlockEntry, samples: readonly unknow
     }
     try {
       const html = renderToStaticMarkup(
-        createElement(() => definition.Render({ data: data as Record<string, unknown>, mode: "edit", edit })),
+        createElement(() => definition.Render({ data: data as Record<string, unknown>, mode: "edit", edit, doc: selfContext(entry, data) })),
       )
       chrome.push(markupText(html))
     } catch {
@@ -74,4 +81,9 @@ export function declaredPlaceholders(entry: BlockEntry, samples: readonly unknow
     }
   }
   return { texts: [...texts], chrome: chrome.join(" ") }
+}
+
+function selfContext(entry: BlockEntry, data: unknown): DocContext {
+  const before = entry.definition?.fixtureDoc ?? []
+  return { blocks: [...before.map((block, index) => ({ id: `ctx${index}`, type: block.type, data: block.data })), { id: "b0", type: entry.type, data }] }
 }

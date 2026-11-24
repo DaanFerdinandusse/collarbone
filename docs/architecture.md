@@ -141,9 +141,15 @@ export default defineBlock({
   fixtures: { typical: {...}, minimal: {...}, extreme: {...} },   // extreme = the worst realistic content
   pdf: { keepTogether: true, keepWithNext: false },
   skeleton: { minHeight: 180 },                                   // footprint reserved while it streams
-  Render({ data, mode, edit }) { ... },                           // one render: mode 'edit' | 'read' | 'print'
+  Render({ data, mode, edit, doc }) { ... },                      // one render: mode 'edit' | 'read' | 'print'
 })
 ```
+
+A block may read the whole document through `doc` (`doc.blocks`, in order, each `{ id, type, data }`), for content
+that follows from other blocks: a totals block adds up the line-item tables above it. What can be computed is
+computed in the render and never stored, so the agent cannot get it wrong and it follows the person's edits. A
+block changes only its own data. `fixtureDoc` on the definition lists the blocks that stand before it when its
+fixtures render in the contract tests.
 
 - **One render for desktop, mobile and PDF.** Layout responds with CSS container queries on the container named
   `doc`, never viewport media queries. Mobile view = the same render inside a 390px frame. PDF = the same render
