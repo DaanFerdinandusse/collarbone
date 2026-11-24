@@ -2,7 +2,7 @@
 // tool's input schema as JSON Schema (derived from the app's registry), so neither the app config
 // nor a block file enters the workflow bundle. Each execute is a thin closure that calls a step.
 //
-// Validation here checks the envelope only (an array of 1 to 4 items, each with a type; an id). The
+// Validation here checks the envelope only (an array of blocks, each with a type; an id). The
 // block data inside is checked per block by applyOps in the step, so one bad block is rejected on
 // its own and its siblings land (promise 5); a schema check here would refuse the whole call.
 //
@@ -18,7 +18,7 @@ export type DocToolSchemas = Record<DocToolName, JSONSchema7>
 
 export const DOC_TOOL_DESCRIPTIONS: Record<DocToolName, string> = {
   write_blocks:
-    "Insert 1 to 4 new blocks, in order, after the block with id `after` (null inserts at the top). Each block is { type, ...fields } for one of the block types in your instructions. The result lists the new block ids; use the last one as `after` for the next call.",
+    "Insert new blocks, in order, after the block with id `after` (null inserts at the top). At most 4 blocks per call: write a longer document as several calls, one after another. Each block is { type, ...fields } for one of the block types in your instructions. The result lists the new block ids; use the last one as `after` for the next call.",
   update_block:
     "Replace the content of one block. `data` is the complete new content with the block's current type. Rejected when the person changed the block since you last read it; the result then shows the person's version.",
   remove_block: "Remove one block by id. Rejected when the person changed the block since you last read it.",
@@ -39,7 +39,7 @@ const ENVELOPES: Record<DocToolName, (value: Envelope) => string | null> = {
     !isAnchor(v.after)
       ? "`after` must be a block id or null."
       : !Array.isArray(v.blocks) || v.blocks.length < 1 || v.blocks.length > WRITE_BLOCKS_ACCEPTED
-        ? "`blocks` must hold 1 to 4 blocks."
+        ? "`blocks` must hold 1 to 4 blocks; write more as further calls."
         : v.blocks.every(isItem)
           ? null
           : "Every block needs a `type`.",

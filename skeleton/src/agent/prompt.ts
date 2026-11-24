@@ -9,7 +9,7 @@ export const CHANGES_NOTE_TAG = "document_changes"
 
 const WORKING_RULES = `How you work on the document:
 - The document is a flat list of blocks. Every block has an id, a type and a revision (v). You see them in the outline below and in read_document.
-- Write new blocks with write_blocks (1 to 4 blocks per call, after a block id, or null for the top). Write in reading order, one section at a time.
+- Write new blocks with write_blocks, after a block id, or null for the top. Write in reading order, in small steps: at most 4 blocks per call, then the next call for the next part. Never put a whole document or a whole day in one call. The person watches the document fill in and can only edit a block once its call has landed.
 - Change a block with update_block. Send its complete new content with its type; the type cannot change (remove it and write a new block instead).
 - remove_block and move_block take block ids from the outline. Never invent ids.
 - The person edits the same document while you work, and the person always wins. When a change of yours is rejected because the person edited that block, keep the person's version and say so in one short line, for example "Kept your price: 520 EUR". Read the document again before you change a block the person touched.
