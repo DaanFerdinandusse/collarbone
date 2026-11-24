@@ -146,4 +146,46 @@ describe("document sync", () => {
     expect(server.doc.blocks.map((b) => b.data)).toEqual([text("Mine")])
     expect(sync.getSnapshot().saveState).toBe("saved")
   })
+
+  test("a block the person typed in while the agent removed it and its neighbour stays where the person sees it", async () => {
+    const two: Doc = {
+      id: "d",
+      title: "T",
+      seq: 0,
+      blocks: [
+        { id: "a", type: "paragraph", data: text("A"), v: 1, by: "agent" },
+        { id: "b", type: "paragraph", data: text("B"), v: 1, by: "agent" },
+        { id: "c", type: "paragraph", data: text("C"), v: 1, by: "agent" },
+      ],
+    }
+    let state: LogState = { doc: two, log: [] }
+    const commit = (submission: Submission) => {
+      const { state: next, result } = commitSubmission(state, submission, testRegistry)
+      state = next
+      return result
+    }
+    const io: DocumentSyncIO = {
+      submit: async (submission) => commit(submission),
+      opsSince: async (seq) => state.log.filter((entry) => entry.seq > seq).map(({ rejected: _r, ...entry }): Applied => entry),
+    }
+    const sync = createDocumentSync(two, testRegistry, io, { isOnline: () => true })
+    // The agent removes b, then a. The person, who has seen neither removal, types into b.
+    const removedB = commit({ opId: "t:1", actor: "agent", ops: [{ kind: "remove", id: "b", expectedV: 1 }] })
+    commit({ opId: "t:2", actor: "agent", ops: [{ kind: "remove", id: "a", expectedV: 1 }] })
+    sync.editLocal([
+      { id: "a", type: "paragraph", data: text("A") },
+      { id: "b", type: "paragraph", data: text("Mine") },
+      { id: "c", type: "paragraph", data: text("C") },
+    ])
+    sync.receive([removedB.applied])
+    // The save puts b back after a, which the server no longer has, so the server places it at the end.
+    await sync.flush()
+    expect(state.doc.blocks.map((block) => block.id)).toEqual(["c", "b"])
+    expect(sync.getSnapshot().doc.blocks.map((block) => block.id)).toEqual(["b", "c"])
+    // Nobody types again: the session still sends the move that brings the server to what the person sees.
+    await vi.advanceTimersByTimeAsync(500)
+    expect(state.doc.blocks.map((block) => block.id)).toEqual(["b", "c"])
+    expect(state.doc.blocks[0].data).toEqual(text("Mine"))
+    expect(sync.getSnapshot().saveState).toBe("saved")
+  })
 })

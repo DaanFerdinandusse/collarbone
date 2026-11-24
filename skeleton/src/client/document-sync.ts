@@ -7,7 +7,8 @@
 //         a turn); a submission that fails on the network stays in flight and is sent again with the
 //         same opId, so the server applies it once.
 
-import { createClientSync, dirtyIds, editLocal, inFlightSubmissions, missingSince, receive, takeFlush, type ClientSync } from "../doc/client-sync"
+import { diffDocs } from "../doc/diff"
+import { createClientSync, dirtyIds, editLocal, inFlightSubmissions, missingSince, receive, sentView, takeFlush, type ClientSync } from "../doc/client-sync"
 import { newOpId } from "../doc/ids"
 import type { Applied, BlockContent, BlockId, DataValidator, Doc, Submission, SubmitResult } from "../doc/types"
 import type { SaveState } from "./types"
@@ -72,6 +73,8 @@ export function createDocumentSync(initial: Doc, registry: DataValidator, io: Do
   let retryAttempt = 0
   let fetching: Promise<void> | null = null
   let debounce: ReturnType<typeof setTimeout> | undefined
+  /** A debounced flush is waiting: a log entry must not push it further away. */
+  let scheduled = false
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   const opIds = new Set<string>()
   const listeners = new Set<() => void>()
@@ -91,7 +94,18 @@ export function createDocumentSync(initial: Doc, registry: DataValidator, io: Do
 
   const schedule = (ms: number) => {
     clearTimeout(debounce)
+    scheduled = true
     debounce = setTimeout(() => void flush(), ms)
+  }
+
+  /**
+   * A log entry can leave intent that no edit will ever send: the person typed into a block the
+   * agent removed, the client put it back, and the server (its anchor gone too) placed it at the
+   * end. What remains is a move back to where the person sees it. Without this it would wait for
+   * the next keystroke, and a reload before that would show the block somewhere else.
+   */
+  const sendLeftover = () => {
+    if (!scheduled && diffDocs(sentView(state), state.local).length > 0) schedule(debounceMs)
   }
 
   const scheduleRetry = () => {
@@ -106,6 +120,7 @@ export function createDocumentSync(initial: Doc, registry: DataValidator, io: Do
     state = receive(state, entries)
     publish()
     if (missingSince(state) !== null) void catchUp()
+    else sendLeftover()
   }
 
   async function send(submission: Submission, keepalive: boolean): Promise<void> {
@@ -137,6 +152,7 @@ export function createDocumentSync(initial: Doc, registry: DataValidator, io: Do
 
   async function flush({ keepalive = false }: { keepalive?: boolean } = {}): Promise<void> {
     clearTimeout(debounce)
+    scheduled = false
     const sends: Promise<void>[] = []
     for (;;) {
       const taken = takeFlush(state, newOpId(), registry)
@@ -162,7 +178,10 @@ export function createDocumentSync(initial: Doc, registry: DataValidator, io: Do
           for (const entry of entries) opIds.add(entry.opId)
           state = receive(state, entries)
           publish()
-          if (missingSince(state) === null) break
+          if (missingSince(state) === null) {
+            sendLeftover()
+            break
+          }
         }
       } catch {
         // Offline or the server is away: the next catch-up (online, visible, turn end) tries again.

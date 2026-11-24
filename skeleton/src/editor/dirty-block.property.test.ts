@@ -171,7 +171,10 @@ test("a dirty block is never overwritten on the client", async () => {
       }
 
       // Drain: everything sent arrives, every entry is delivered; editor, session and server agree.
-      for (let round = 0; round < 6 && (pending.length > 0 || sync.getSnapshot().dirty.size > 0); round++) {
+      // Every round flushes, also with nothing dirty: a log entry can leave a move that only a flush
+      // sends (the session schedules that flush itself; here its debounce never fires).
+      for (let round = 0; round < 6; round++) {
+        await sync.catchUp()
         sync.retry()
         void sync.flush()
         await settle()
