@@ -64,6 +64,94 @@ export default defineBlock({
         ...(index % 3 === 0 ? { note: "Includes scaffolding, protection of floors and daily clean-up of the site" } : {}),
       })),
     },
+    // Breaker fixtures: the worst content found for this block.
+    breakerMaxLengths: {
+      title: `Titel-${"W".repeat(74)}`,
+      currency: "EUR",
+      rows: Array.from({ length: 40 }, (_, index) => ({
+        description: index % 2 === 0 ? "D".repeat(200) : `${"Aufmaßberechnung".repeat(11)} ${"x".repeat(8)}`,
+        quantity: 100_000,
+        unit: "Quadratkilometerstund".slice(0, 20),
+        unitPrice: 1_000_000,
+        note: index % 2 === 0 ? "N".repeat(200) : `${"https://example.com/".padEnd(90, "a")} ${"y".repeat(100)}`,
+      })),
+    },
+    breakerUnbrokenWord90: {
+      title: "A".repeat(80),
+      currency: "GBP",
+      rows: [
+        { description: "B".repeat(90), quantity: 1, unit: "C".repeat(20), unitPrice: 1, note: "E".repeat(90) },
+        { description: `${"B".repeat(90)} ${"F".repeat(90)}`, quantity: 3, unit: "set", unitPrice: 2, note: "G".repeat(200) },
+      ],
+    },
+    breakerSingleRow: {
+      currency: "USD",
+      rows: [{ description: "One line only", quantity: 1, unit: "item", unitPrice: 0 }],
+    },
+    breakerAllOptionalEmpty: {
+      currency: "GBP",
+      rows: Array.from({ length: 3 }, (_, index) => ({
+        description: `Plain line ${index + 1}`,
+        quantity: index + 1,
+        unit: "h",
+        unitPrice: 45,
+      })),
+    },
+    breakerAllOptionalFilled: {
+      title: "Fixtures",
+      currency: "GBP",
+      rows: Array.from({ length: 5 }, (_, index) => ({
+        description: `Supply and fit item ${index + 1}`,
+        quantity: 2,
+        unit: "item",
+        unitPrice: 99.99,
+        note: `Note for line ${index + 1}`,
+      })),
+    },
+    breakerNumberEdges: {
+      title: "Number edges",
+      currency: "GBP",
+      rows: [
+        { description: "Tiny quantity, shown as 0 by the formatter", quantity: 0.0001, unit: "m", unitPrice: 1_000_000 },
+        { description: "Free line", quantity: 1, unit: "item", unitPrice: 0 },
+        { description: "Sub-cent price", quantity: 3, unit: "item", unitPrice: 0.001 },
+        { description: "Half-cent rounding", quantity: 1.005, unit: "m", unitPrice: 100 },
+        { description: "Many decimals", quantity: 1.23456789, unit: "m", unitPrice: 9.87654321 },
+        { description: "Largest line", quantity: 100_000, unit: "h", unitPrice: 1_000_000 },
+        { description: "Largest line again", quantity: 100_000, unit: "h", unitPrice: 1_000_000 },
+      ],
+    },
+    breakerNonLatin: {
+      title: "材料と作業 / العمل والمواد / Matériaux & façon",
+      currency: "JPY",
+      rows: [
+        { description: "浴室の解体と廃材の撤去、床と壁のタイル張り、防水工事を含む", quantity: 2, unit: "日", unitPrice: 32_000, note: "防水工事を含む" },
+        {
+          description: "تركيب دش مفتوح وحوض وتواليت مع أعمال السباكة والعزل المائي الكاملة",
+          quantity: 1,
+          unit: "قطعة",
+          unitPrice: 84_000,
+          note: "يشمل العزل المائي",
+        },
+        { description: "Façonnage des éléments en chêne, réfection à la chaux", quantity: 12.5, unit: "m²", unitPrice: 1_500 },
+      ],
+    },
+    breakerThreeDecimalCurrency: {
+      title: "Dinar",
+      currency: "KWD",
+      rows: [{ description: "Fit and tile", quantity: 7.5, unit: "day", unitPrice: 123.456 }],
+    },
+    breakerMaxRowsFullPage: {
+      title: "Just under a page, then over",
+      currency: "EUR",
+      rows: Array.from({ length: 40 }, (_, index) => ({
+        description: `Line ${index + 1}: ${"remove, store and refit the original panelling ".repeat(3).slice(0, 140)}`,
+        quantity: index + 1,
+        unit: "m²",
+        unitPrice: 12.5,
+        ...(index % 2 === 0 ? { note: "Two coats, sanded between coats" } : {}),
+      })),
+    },
   },
   pdf: { splitAt: "[data-row]" },
   skeleton: { minHeight: 300 },
