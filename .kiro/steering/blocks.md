@@ -189,5 +189,7 @@ Human-readable version: #[[file:docs/adding-a-block.md]]
   blocks and `keepWithNext` for headers.
 - **A fixture that breaks its own schema** (a list longer than its `.max()`) is not a type error. It fails when the
   config is imported, as a `RegistryError`, which you see when `pnpm test:blocks` starts.
+- **`data-field` belongs to stored fields only.** A value computed in the render (a total, a monthly payment) must not
+  carry `data-field`; every stored optional field that is shown needs its own `data-field` element.
 - **A total row at the foot of a table** needs `break-before: avoid` (or to sit in one unsplittable group with the
   last row), or it lands alone on the next page when the table splits.
