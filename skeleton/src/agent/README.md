@@ -18,7 +18,8 @@ The runtime contract is in sections 6 and 13 of `docs/architecture.md`.
 | `turn-stream.ts` | Reading a run's stream: the UI response, and the message `persistTurnStep` saves. |
 | `turn-state.ts`, `heal.ts` | Run status decisions and lazy healing of a stale lock or a pending save. |
 | `messages.ts`, `history.ts`, `prompt.ts` | Finalizing the saved reply, model history (attachments as `collarbone-file:` URLs), budgets, the system prompt and the changes note. |
-| `model.ts`, `registry-model.ts` | `AGENT_MODEL` (default `claude-opus-5-5`, or `mock:<script>`), and the serializable `RegistryModel` handle. |
+| `model.ts`, `registry-model.ts` | `AGENT_PROVIDER` (`anthropic`, `openai` or `codex`) and `AGENT_MODEL` (the provider's default, or `mock:<script>`), and the serializable `RegistryModel` handle. |
+| `codex/` | The `codex` provider: a ChatGPT subscription through the Codex CLI's sign-in. `token-store.ts` keeps the tokens encrypted in `codex_credentials` and refreshes them under a lease; `fetch.ts` and `wire.ts` turn the OpenAI provider's Responses request into the subscription endpoint's. Set up with `pnpm codex:connect`. |
 
 ## Invariants
 

@@ -15,6 +15,13 @@
       "when": 1795471161320,
       "tag": "0001_naive_polaris",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795486474404,
+      "tag": "0002_curved_expediter",
+      "breakpoints": true
     }
   ]
 }

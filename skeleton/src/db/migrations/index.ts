@@ -26,5 +26,12 @@ export const migrations: readonly EmbeddedMigration[] = [
       "CREATE UNIQUE INDEX \"chats_doc_id\" ON \"chats\" USING btree (\"doc_id\");",
       "ALTER TABLE \"files\" ADD CONSTRAINT \"files_chat_id_chats_id_fk\" FOREIGN KEY (\"chat_id\") REFERENCES \"public\".\"chats\"(\"id\") ON DELETE cascade ON UPDATE no action;"
     ]
+  },
+  {
+    "tag": "0002_curved_expediter",
+    "hash": "2daac570237dd219e2a8c68c88905fe21f5e577ec2525760bc6eb21711f63c69",
+    "statements": [
+      "CREATE TABLE \"codex_credentials\" (\n\t\"id\" text PRIMARY KEY DEFAULT 'default' NOT NULL,\n\t\"access_token_enc\" text NOT NULL,\n\t\"refresh_token_enc\" text NOT NULL,\n\t\"account_id\" text NOT NULL,\n\t\"expires_at\" timestamp with time zone NOT NULL,\n\t\"last_refresh\" timestamp with time zone,\n\t\"refresh_lease_until\" timestamp with time zone,\n\t\"refresh_lease_owner\" text,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);"
+    ]
   }
 ]

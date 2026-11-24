@@ -11,6 +11,7 @@
   "scripts": {
     "dev:travel": "pnpm --filter travel dev",
     "new:app": "node scripts/new-app.mjs",
+    "codex:connect": "node scripts/codex-connect.mjs",
     "build": "pnpm --filter \"./apps/*\" build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",

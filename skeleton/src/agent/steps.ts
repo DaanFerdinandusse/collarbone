@@ -6,6 +6,7 @@
 // (the store answers a known opId with the stored result), message writes are upserts by id, and
 // every turn write is conditional on the turn still holding the lock.
 
+import type { JSONObject } from "@ai-sdk/provider"
 import { asSchema, type ModelMessage } from "ai"
 import type { z } from "zod"
 import { FatalError, getWritable } from "workflow"
@@ -22,7 +23,7 @@ import {
   type ReadDocumentOutput,
 } from "./doc-tools"
 import { finalizeTurnMessage, hasContent, toModelHistory } from "./messages"
-import { agentModelRef, agentProviderOptions, modelProblem } from "./model"
+import { agentModelRef, agentProviderOptions, modelProblemNow } from "./model"
 import { buildSystemPrompt, changesNote } from "./prompt"
 import { stores } from "./server-context"
 import { assistantMessageIdFor, docOpPart, type ChatStreamPart } from "./stream"
@@ -37,7 +38,7 @@ export interface TurnInput {
   schemas: DocToolSchemas
   /** What the agent has seen at the start: the outline in the system prompt. */
   seen: SeenRevisions
-  providerOptions: Record<string, Record<string, string>>
+  providerOptions: Record<string, JSONObject>
 }
 
 export type TurnSkip = { skip: "superseded" | "stopped" }
@@ -64,10 +65,11 @@ export async function loadTurnStep(chatId: string, turnId: string): Promise<Turn
   if (!chat || chat.activeTurnId !== turnId) return { skip: "superseded" }
   // A stop that landed before the stop hook existed.
   if (chat.stopRequestedAt) return { skip: "stopped" }
-  const problem = modelProblem()
+  const problem = await modelProblemNow()
   if (problem) throw new FatalError(problem)
   const doc = await requireDoc(chat.docId)
   const history = chat.messages.filter((m) => m.id !== assistantMessageIdFor(turnId))
+  const modelRef = agentModelRef()
   const schemas = {} as DocToolSchemas
   for (const name of DOC_TOOL_NAMES) {
     const schema: z.ZodType = app.registry.toolInputSchemas[name]
@@ -77,10 +79,10 @@ export async function loadTurnStep(chatId: string, turnId: string): Promise<Turn
     docId: doc.id,
     system: buildSystemPrompt({ ...app.agent, catalog: app.registry.catalog, doc }),
     messages: await toModelHistory(history),
-    modelRef: agentModelRef(),
+    modelRef,
     schemas,
     seen: seeDocument(doc),
-    providerOptions: agentProviderOptions(doc.id),
+    providerOptions: agentProviderOptions(modelRef, { docId: doc.id, chatId }),
   }
 }
 

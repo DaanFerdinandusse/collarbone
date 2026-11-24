@@ -2,3 +2,4 @@
 export * from "./documents"
 export * from "./files"
 export * from "./chat"
+export * from "./codex"

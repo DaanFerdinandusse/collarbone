@@ -33,7 +33,7 @@ export class RegistryModel implements LanguageModelV4 {
   constructor(readonly ref: string) {
     const mock = ref.startsWith("mock:")
     const [provider, ...rest] = ref.split("/")
-    this.provider = mock ? "collarbone.mock" : `${provider}.messages`
+    this.provider = mock ? "collarbone.mock" : `${provider}.${provider === "anthropic" ? "messages" : "responses"}`
     this.modelId = mock ? ref.slice("mock:".length) : rest.join("/")
   }
 

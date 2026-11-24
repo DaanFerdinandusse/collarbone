@@ -69,7 +69,9 @@ write(
 
 write(
   ".env.example",
-  readFileSync(join(SOURCE, ".env.example"), "utf8").replaceAll("mock:travel-demo", `mock:${script}`),
+  readFileSync(join(SOURCE, ".env.example"), "utf8")
+    .replaceAll("mock:travel-demo", `mock:${script}`)
+    .replaceAll("codex:connect travel", `codex:connect ${name}`),
 )
 
 write(

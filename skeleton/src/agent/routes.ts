@@ -24,7 +24,7 @@ import type { Submission } from "../doc/types"
 import { cancelRun, healChat, reconcileEndedTurn, runState, START_FAILED } from "./heal"
 import { stopHook, stopTokenFor } from "./hooks"
 import { fileUrl } from "./messages"
-import { modelProblem } from "./model"
+import { modelProblemNow } from "./model"
 import { stores, type Stores } from "./server-context"
 import { assistantMessageIdFor, messageToUIChunks, type ChatMessageMetadata } from "./stream"
 import { resolveDuplicateTurn, resolveStreamBinding } from "./turn-state"
@@ -196,7 +196,7 @@ async function duplicateResponse(s: Stores, chatId: string, turn: ChatTurnRow): 
 const postMessage = route<"chatId">(async (request, { chatId }, s) => {
   const input = promptSchema.safeParse(await request.json().catch(() => null))
   if (!input.success) throw new RouteError("bad_request:chat", 400, "The message could not be read. Reload the page and send it again.")
-  const problem = modelProblem()
+  const problem = await modelProblemNow()
   if (problem) throw new RouteError("unavailable:model", 503, problem)
   const chat = await healChat(s.chats, await loadChat(s, chatId))
   const recorded = await s.chats.getTurn(input.data.turnId)
