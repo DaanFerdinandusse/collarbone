@@ -6,8 +6,17 @@ structured blocks while the person edits any of them; the result is a shareable 
 PDF.
 
 An app is a config file, a theme and a handful of block files. Everything else (the durable agent runtime,
-the editor, streaming, locks, conflicts, the read page and the PDF) is the shared `skeleton/`. The first app,
-`apps/travel` (Tidewell), drafts travel itineraries for a travel advisor.
+the editor, streaming, locks, conflicts, the read page and the PDF) is the shared `skeleton/`. Three apps are
+built on it:
+
+| App | For | Built |
+|---|---|---|
+| `apps/travel` (Tidewell) | a travel advisor's itineraries, from a supplier's quote PDF | with the skeleton, as its reference app |
+| `apps/quote` (Quotewell) | a building contractor's quotes | by Kiro, from one prompt |
+| `apps/solar` (Amberline) | a solar installer's proposals | by Kiro, from one prompt |
+
+The prompts given to Kiro and Kiro's own reports, including what in the template got in its way, are in
+`docs/kiro-sessions/`.
 
 ## The promises
 
@@ -74,7 +83,10 @@ skeleton/src/
   ui/        the workspace (chat, dock, view switch), home page, tokens and motion
   print/     the read-only renderer, print CSS, the PDF route (headless Chromium)
   testing/   the scripted model, PDF readers for the tests
-apps/travel/ config, theme, nine blocks, a demo script, thin routes
+apps/travel/ config, theme, nine blocks, a demo script, thin routes, end-to-end tests
+apps/quote/  config, theme, five blocks (a totals block that adds up the line items), a demo script
+apps/solar/  config, theme, six blocks (roof plan, production chart, payback curve), a demo script
+.kiro/       what Kiro works from: steering, specs, hooks, agents, skills, MCP settings
 ```
 
 `docs/architecture.md` is the contract: the document model, the runtime, the module seams and the correctness
@@ -162,7 +174,8 @@ The Vercel path has not been exercised end to end yet; see `docs/architecture.md
 
 Built with Next.js, the Vercel AI SDK and Workflow, BlockNote, Drizzle, PGlite, Tailwind CSS, Playwright,
 fast-check, puppeteer-core and mupdf (tests only). The travel photos were generated locally with Z-Image Turbo.
-Developed with Kiro: the specs, steering, hooks and agents are in `.kiro/`.
+Kiro built `apps/quote` and `apps/solar` and wrote their specs; it works from the steering, specs, hooks, agents
+and skills in `.kiro/`.
 
 ## License
 
