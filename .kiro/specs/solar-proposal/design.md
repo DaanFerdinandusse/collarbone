@@ -1,0 +1,21 @@
+# Design: solar-proposal
+
+## Shape
+
+`apps/solar`: the generated scaffold, `collarbone.config.ts`, `theme.css`, `app/layout.tsx` (fonts), `mock/solar-demo.ts`, six block files and two helpers
+(`blocks/fields.ts`: schemas, formatters, the payback and roof arithmetic; `blocks/parts.tsx`: edit-mode inputs). Nothing under `skeleton/` changes.
+
+## Derived, not stored
+
+Panel total, rows per plane, yearly kWh total, payback year and 25-year gain are computed in `Render` from stored fields, so they cannot disagree with them.
+Figures that appear in more than one block (panel count, kW, cost) are stored in each block and kept equal by the agent's instructions and the mock script.
+
+## Drawing
+
+Roof plan: one SVG per plane (roof rectangle, panel grid sized to fit, compass arrow, tilt profile); text sits in HTML beside it.
+Production: CSS bars in a 12-column grid, a fixed chart height, values written vertically so nothing is cut at 390 px.
+Payback: one SVG path, a zero line and a marker circle. No chart library.
+
+## Correctness properties
+
+The blocks are covered by `block-contract` and `pdf-pagination`. This spec adds no properties of its own.
