@@ -28,7 +28,8 @@ export default defineBlock({
       .describe("Percentage of the total due when the client accepts. Leave out when the contractor asked for none."),
     note: z.string().min(1).max(300).optional().describe("One short line, for example 'Prices exclude skip hire.'"),
   }),
-  // The line items the totals read in the contract tests: the typical Labour table (3406.25) and one very large row.
+  // The priced blocks the totals read in the contract tests: the typical Labour table (3406.25), one very large row
+  // and a materials table.
   fixtureDoc: [
     {
       type: "lineItems",
@@ -48,6 +49,18 @@ export default defineBlock({
       data: {
         currency: "GBP",
         rows: [{ description: "Structural steelwork", quantity: 99_999.5, unit: "item", unitPrice: 999_999.99 }],
+      },
+    },
+    {
+      type: "materialsTable",
+      data: {
+        title: "Materials",
+        currency: "GBP",
+        lines: [
+          { description: "Porcelain wall and floor tile, 600 x 300", code: "Topps Tiles TT-6030", quantity: 18.5, unit: "m²", unitPrice: 34.9 },
+          { description: "Flexible tile adhesive, 20 kg", quantity: 6, unit: "bag", unitPrice: 21.5 },
+          { description: "Shower tray, 1200 x 800", quantity: 1, unit: "item", unitPrice: 240 },
+        ],
       },
     },
   ],

@@ -1,0 +1,117 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Build the `materialsTable` block in `apps/quote/blocks/materials-table.tsx`: schema, agent text, `typical`, `minimal` and `extreme` fixtures, `pdf.splitAt`, `skeleton.minHeight`, one render": [
+      {
+        "executionId": "e419a45a-d10d-4c11-956f-91f340857465",
+        "chatSessionId": "sess_d6abe0c4-27a8-40ef-b3da-8ccac8b069e5",
+        "timestamp": 1795533945594
+      },
+      {
+        "executionId": "e419a45a-d10d-4c11-956f-91f340857465",
+        "chatSessionId": "sess_d6abe0c4-27a8-40ef-b3da-8ccac8b069e5",
+        "timestamp": 1795534138071
+      }
+    ],
+    "1. The block": [
+      {
+        "executionId": "e419a45a-d10d-4c11-956f-91f340857465",
+        "chatSessionId": "sess_d6abe0c4-27a8-40ef-b3da-8ccac8b069e5",
+        "timestamp": 1795534138116
+      }
+    ],
+    "2.2 Extend `subtotalOf` in `apps/quote/blocks/fields.ts` to include `materialsTable` lines, and add the cases to `apps/quote/blocks/fields.test.ts`": [
+      {
+        "executionId": "ee03e5da-2593-47d2-9f19-3b343d957f45",
+        "chatSessionId": "sess_946448bb-3f47-4a34-86bc-bde9d17c1f9b",
+        "timestamp": 1795534189173
+      },
+      {
+        "executionId": "ee03e5da-2593-47d2-9f19-3b343d957f45",
+        "chatSessionId": "sess_946448bb-3f47-4a34-86bc-bde9d17c1f9b",
+        "timestamp": 1795534246166
+      }
+    ],
+    "2.3 Add a `materialsTable` entry to `fixtureDoc` in `apps/quote/blocks/totals.tsx` (fixtures only; no change to its schema or render)": [
+      {
+        "executionId": "73143423-fc85-4efc-b66a-75caf1267d7a",
+        "chatSessionId": "sess_9ee817ef-f9c7-4b39-9559-c85b46b787ea",
+        "timestamp": 1795534283186
+      },
+      {
+        "executionId": "73143423-fc85-4efc-b66a-75caf1267d7a",
+        "chatSessionId": "sess_9ee817ef-f9c7-4b39-9559-c85b46b787ea",
+        "timestamp": 1795534363534
+      }
+    ],
+    "2.1 Register `materialsTable` after `lineItems` in `apps/quote/collarbone.config.ts` and change the agent instructions about materials and totals": [
+      {
+        "executionId": "73143423-fc85-4efc-b66a-75caf1267d7a",
+        "chatSessionId": "sess_9ee817ef-f9c7-4b39-9559-c85b46b787ea",
+        "timestamp": 1795534283709
+      },
+      {
+        "executionId": "73143423-fc85-4efc-b66a-75caf1267d7a",
+        "chatSessionId": "sess_9ee817ef-f9c7-4b39-9559-c85b46b787ea",
+        "timestamp": 1795534362775
+      }
+    ],
+    "2. Register and connect": [
+      {
+        "executionId": "73143423-fc85-4efc-b66a-75caf1267d7a",
+        "chatSessionId": "sess_9ee817ef-f9c7-4b39-9559-c85b46b787ea",
+        "timestamp": 1795534363565
+      }
+    ],
+    "3.1 Write one `materialsTable` block between the labour `lineItems` block and the `schedule`, and mention materials in the closing line, in `apps/quote/mock/quote-demo.ts`": [
+      {
+        "executionId": "08eb0e79-9a67-4568-b94c-61f6e04e7391",
+        "chatSessionId": "sess_3338b89e-d2a1-42fc-aabf-7d21b1a6950d",
+        "timestamp": 1795534394718
+      },
+      {
+        "executionId": "08eb0e79-9a67-4568-b94c-61f6e04e7391",
+        "chatSessionId": "sess_3338b89e-d2a1-42fc-aabf-7d21b1a6950d",
+        "timestamp": 1795534412801
+      }
+    ],
+    "3. Mock script": [
+      {
+        "executionId": "08eb0e79-9a67-4568-b94c-61f6e04e7391",
+        "chatSessionId": "sess_3338b89e-d2a1-42fc-aabf-7d21b1a6950d",
+        "timestamp": 1795534412841
+      }
+    ],
+    "4.1 Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `APP=quote pnpm test:blocks` and `APP=quote pnpm test:pdf`; fix the code, never the tests; confirm `git status skeleton/` prints nothing": [
+      {
+        "executionId": "a889da66-32ec-4584-b408-4a7fe0d9ed0d",
+        "chatSessionId": "sess_363c451a-2c6e-4834-b813-a5e09d762474",
+        "timestamp": 1795534439785
+      },
+      {
+        "executionId": "a889da66-32ec-4584-b408-4a7fe0d9ed0d",
+        "chatSessionId": "sess_363c451a-2c6e-4834-b813-a5e09d762474",
+        "timestamp": 1795534673480
+      }
+    ],
+    "4.2 Run the breaker agent on `materialsTable`; it adds its worst-case content as extra fixtures in `apps/quote/blocks/materials-table.tsx`, then re-run `APP=quote pnpm test:blocks` and `APP=quote pnpm test:pdf`": [
+      {
+        "executionId": "a889da66-32ec-4584-b408-4a7fe0d9ed0d",
+        "chatSessionId": "sess_363c451a-2c6e-4834-b813-a5e09d762474",
+        "timestamp": 1795534676231
+      },
+      {
+        "executionId": "a889da66-32ec-4584-b408-4a7fe0d9ed0d",
+        "chatSessionId": "sess_363c451a-2c6e-4834-b813-a5e09d762474",
+        "timestamp": 1795535084665
+      }
+    ],
+    "4. Verify": [
+      {
+        "executionId": "a889da66-32ec-4584-b408-4a7fe0d9ed0d",
+        "chatSessionId": "sess_363c451a-2c6e-4834-b813-a5e09d762474",
+        "timestamp": 1795535084697
+      }
+    ]
+  }
+}

@@ -32,14 +32,26 @@ const lineItemRows = z.object({
   rows: z.array(z.object({ quantity: z.number(), unitPrice: z.number() })),
 })
 
-/** The sum of every row of every lineItems block in the document, before VAT. Computed, never stored. */
+const materialLines = z.object({
+  lines: z.array(z.object({ quantity: z.number(), unitPrice: z.number() })),
+})
+
+/**
+ * The sum of every row of every lineItems block and every line of every materialsTable block in the document,
+ * before VAT. A block whose data fails its parse adds nothing. Computed, never stored.
+ */
 export function subtotalOf(blocks: readonly { type: string; data: unknown }[] | undefined): number {
-  const amounts = (blocks ?? [])
-    .filter((block) => block.type === "lineItems")
-    .flatMap((block) => {
+  const amounts = (blocks ?? []).flatMap((block) => {
+    if (block.type === "lineItems") {
       const parsed = lineItemRows.safeParse(block.data)
       return parsed.success ? parsed.data.rows.map((item) => lineTotal(item.quantity, item.unitPrice)) : []
-    })
+    }
+    if (block.type === "materialsTable") {
+      const parsed = materialLines.safeParse(block.data)
+      return parsed.success ? parsed.data.lines.map((item) => lineTotal(item.quantity, item.unitPrice)) : []
+    }
+    return []
+  })
   return sum(amounts)
 }
 

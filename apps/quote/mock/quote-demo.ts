@@ -53,6 +53,22 @@ export default defineMockScript("quote-demo", [
           { description: "Fit walk-in shower, vanity and toilet", quantity: 1, unit: "item", unitPrice: 840 },
         ],
       },
+      {
+        type: "materialsTable",
+        title: "Materials",
+        currency: "GBP",
+        lines: [
+          { description: "Porcelain wall tiles 300 x 600 mm, matt white", code: "TL-PW3060-WH", quantity: 14, unit: "m²", unitPrice: 38.9 },
+          { description: "Flexible tile adhesive, 20 kg bag", quantity: 6, unit: "bag", unitPrice: 24.5 },
+          {
+            description: "Low-profile walk-in shower tray with matching waste, tanking kit and fixing set for a timber floor",
+            quantity: 1,
+            unit: "item",
+            unitPrice: 365,
+          },
+          { description: "15 mm copper pipe and fittings", quantity: 1, unit: "set", unitPrice: 118 },
+        ],
+      },
     ),
     say("The schedule, totals and terms."),
     write(
@@ -83,6 +99,6 @@ export default defineMockScript("quote-demo", [
         contractorName: "Harbour & Hale Building",
       },
     ),
-    say("The quote is drafted: cover, scope, labour, schedule, totals and terms. Check the prices before you send it."),
+    say("The quote is drafted: cover, scope, labour, materials, schedule, totals and terms. Check the prices before you send it."),
   ],
 ])

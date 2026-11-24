@@ -45,4 +45,28 @@ describe("subtotalOf", () => {
     expect(subtotalOf([])).toBe(0)
     expect(subtotalOf(undefined)).toBe(0)
   })
+
+  const materials = (lines: { quantity: number; unitPrice: number }[]) => ({ type: "materialsTable", data: { lines } })
+
+  it("sums the Line_Totals of both block types in whole cents", () => {
+    const blocks = [
+      table([{ quantity: 3, unitPrice: 0.1 }, { quantity: 2.5, unitPrice: 45.55 }]),
+      materials([{ quantity: 3, unitPrice: 0.1 }, { quantity: 0.333, unitPrice: 100 }]),
+    ]
+    // 0.30 + 113.88 + 0.30 + 33.30
+    expect(subtotalOf(blocks)).toBe(147.78)
+  })
+
+  it("adds nothing for a materialsTable whose data does not parse", () => {
+    const blocks = [
+      table([{ quantity: 2, unitPrice: 10 }]),
+      { type: "materialsTable", data: { lines: [{ quantity: "two", unitPrice: 5 }] } },
+      { type: "materialsTable", data: null },
+    ]
+    expect(subtotalOf(blocks)).toBe(20)
+  })
+
+  it("is zero for an empty document", () => {
+    expect(subtotalOf([])).toBe(0)
+  })
 })

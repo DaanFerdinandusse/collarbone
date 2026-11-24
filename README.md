@@ -15,6 +15,9 @@ built on it:
 | `apps/quote` (Quotewell) | a building contractor's quotes | by Kiro, from one prompt |
 | `apps/solar` (Amberline) | a solar installer's proposals | by Kiro, from one prompt |
 
+The quote app's materials table was added afterwards in the Kiro IDE, from a spec Kiro wrote
+(`.kiro/specs/quote-materials-table`), one **Start task** click per task.
+
 The prompts given to Kiro and Kiro's own reports, including what in the template got in its way, are in
 `docs/kiro-sessions/`.
 

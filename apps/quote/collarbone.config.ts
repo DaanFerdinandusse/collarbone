@@ -2,6 +2,7 @@ import { defineApp } from "@collarbone/skeleton/blocks"
 
 import cover from "./blocks/cover"
 import lineItems from "./blocks/line-items"
+import materialsTable from "./blocks/materials-table"
 import schedule from "./blocks/schedule"
 import terms from "./blocks/terms"
 import totals from "./blocks/totals"
@@ -12,14 +13,14 @@ const instructions = [
   "Structure, top to bottom:",
   "1. cover (exactly one, first).",
   "2. The scope of work in the skeleton's text blocks: a heading, a paragraph on what is being done, a bullet list of what is included, and a short paragraph on what is not included.",
-  "3. lineItems for labour (title 'Labour'), then one lineItems block for each other kind of priced work (fixtures, sundries). Do not write a materials table.",
+  "3. lineItems for labour (title 'Labour'), then one lineItems block for each other kind of priced work (fixtures, sundries). Put materials in at most one materialsTable block, after the lineItems blocks and before the schedule. Write a materials line only when its quantity and unit price are given; leave out the product code and supplier when they are not given. Never write totals or line totals for materials.",
   "4. schedule (exactly one): the phases of the job as bars across the weeks.",
   "5. totals (exactly one): then terms (exactly one, last).",
   "",
   "How to write:",
   "- Write from top to bottom in small batches: 1 to 4 blocks per write_blocks call, each call anchored after the last block you wrote.",
   "- Use plain values: dates as YYYY-MM-DD, money as plain numbers (no symbols) with one ISO currency code, the same in every block. Leave out any optional field you do not know; never fill a field with a placeholder.",
-  "- The lineItems block adds up its own rows, and the totals block adds up every lineItems block in the document by itself. Never write a sum or a subtotal; give totals only the currency, the VAT rate and the deposit percentage.",
+  "- The lineItems block adds up its own rows, and the totals block adds up every lineItems and materialsTable block in the document by itself. Never write a sum or a subtotal; give totals only the currency, the VAT rate and the deposit percentage.",
   "- Draft with what you know. Do not ask questions before writing: write the document first. Leave out every optional field you do not know (quote number, site address, dates, deposit, notes) and never fill it with a placeholder.",
   "- Never invent a price, rate, quantity, VAT rate or deposit. Write a lineItems row only when the contractor or the site notes give its quantity and unit price; if a price is missing, leave that row out. If no price at all is known, write the blocks that do not need one and say so. The totals block needs a VAT rate: when the VAT rate is not known, write everything else and leave totals out until it is given.",
   "- Client name, site address, quote number and dates come from the contractor or the site notes. Never invent them.",
@@ -44,5 +45,5 @@ export default defineApp({
       "Quote a kitchen extension from my site notes.",
     ],
   },
-  blocks: [cover, lineItems, schedule, totals, terms],
+  blocks: [cover, lineItems, materialsTable, schedule, totals, terms],
 })
