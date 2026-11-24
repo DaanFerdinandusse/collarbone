@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 
-import { applyOps, commitSubmission } from "./ops"
+import { applyOps, changedFields, commitSubmission, personChangedFields } from "./ops"
 import { replay } from "./replay"
 import { testRegistry } from "./test-support/registry"
 import type { Block, Doc, Op } from "./types"
@@ -58,6 +58,19 @@ describe("applyOps", () => {
     const res = apply(doc(para("a", "x", 3)), "human", [{ kind: "update", id: "a", data: { text: "y" }, expectedV: 1 }])
     expect(res.rejected).toEqual([])
     expect(res.doc.blocks[0]).toMatchObject({ v: 4, by: "human" })
+  })
+
+  test("a person's update records the fields it changed; the agent's does not", () => {
+    const stay: Block = { id: "s", type: "stay", data: { name: "Casa", nights: 3 }, v: 1, by: "agent" }
+    const human = apply(doc(stay), "human", [{ kind: "update", id: "s", data: { name: "Casa do Largo", nights: 3 }, changed: ["nights"] }])
+    // Computed here, never taken from the submission.
+    expect(human.applied.ops).toEqual([{ kind: "update", id: "s", data: { name: "Casa do Largo", nights: 3 }, changed: ["name"] }])
+    const agent = apply(doc(stay), "agent", [{ kind: "update", id: "s", data: { name: "Casa Nova", nights: 3 }, expectedV: 1 }])
+    expect(agent.applied.ops[0]).not.toHaveProperty("changed")
+    expect(changedFields({ a: 1, b: [1], c: "x" }, { a: 1, b: [2], d: true })).toEqual(["b", "c", "d"])
+    expect(personChangedFields([human.applied, agent.applied, { ...human.applied, seq: 9, ops: [{ kind: "update", id: "s", data: {}, changed: ["nights"] }] }])).toEqual(
+      new Map([["s", new Set(["name", "nights"])]]),
+    )
   })
 
   test("missing anchor: the agent gets the outline, the person's block goes to the end", () => {

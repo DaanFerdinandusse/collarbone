@@ -80,7 +80,7 @@ export async function agentTurn({ chatId, turnId }: { chatId: string; turnId: st
     let lastPrompt: LanguageModelV4Prompt | undefined
     let resumeFrom: LanguageModelV4Prompt | undefined
     const tools = buildDocTools(input.schemas, async (name, toolInput, toolCallId) => {
-      const result = await documentToolStep(name, toolInput, turn, toolCallId, seen)
+      const result = await documentToolStep(name, toolInput, turn, toolCallId, seen, input.startSeq)
       seen = result.seen
       return result.output
     })

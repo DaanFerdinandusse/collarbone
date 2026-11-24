@@ -4,7 +4,18 @@ export * from "./ids"
 export * from "./text"
 export { jsonEqual, sameContent } from "./equal"
 export { storableProblem, toStorableJson } from "./storable"
-export { MAX_OPS_PER_SUBMISSION, opSchema, submissionSchema, applyOps, applyResolvedOp, applyEntry, commitSubmission, resultOf } from "./ops"
+export {
+  MAX_OPS_PER_SUBMISSION,
+  opSchema,
+  submissionSchema,
+  applyOps,
+  applyResolvedOp,
+  applyEntry,
+  commitSubmission,
+  resultOf,
+  changedFields,
+  personChangedFields,
+} from "./ops"
 export type { LogState } from "./ops"
 export { replay, entriesAfterGap } from "./replay"
 export { seeDocument, seeBlocks, seeResult, expectedVFor, changesSinceSeen } from "./seen"

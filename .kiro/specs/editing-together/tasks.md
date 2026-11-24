@@ -49,6 +49,12 @@ BlockNote bridge (locks, programmatic writes, caret preservation). Depends on `d
   - [x] 4.6 Make the agent tell the person when it kept their version (the conflict rejection carries the current block; the system prompt rule is in `skeleton/src/agent/prompt.ts`)
     - _Requirements: 2.2, 2.3_
 
+  - [x] 4.7 Keep the fields the person changed during the agent's turn: `changed` on a person's update in `skeleton/src/doc/ops.ts`, `personChangedFields`, and the per-field rule in `planSubmission` (`skeleton/src/agent/doc-tools.ts`), fed by `documentToolStep` with the log since the turn's `startSeq`
+    - _Requirements: 2.4, 2.5_
+  - [x] 4.8 Write property test for the person's fields in `skeleton/src/agent/person-fields.property.test.ts`
+    - **Property 6: A field the person changed during the agent's turn keeps the person's value**
+    - **Validates: Requirements 2.4, 2.5**
+
 - [x] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
@@ -65,8 +71,8 @@ BlockNote bridge (locks, programmatic writes, caret preservation). Depends on `d
   "waves": [
     { "id": 0, "tasks": ["1.1", "2.1"] },
     { "id": 1, "tasks": ["1.2", "2.2", "4.1", "4.2", "4.3", "4.6"] },
-    { "id": 2, "tasks": ["1.3", "2.3", "4.4", "4.5"] },
-    { "id": 3, "tasks": ["2.4"] },
+    { "id": 2, "tasks": ["1.3", "2.3", "4.4", "4.5", "4.7"] },
+    { "id": 3, "tasks": ["2.4", "4.8"] },
     { "id": 4, "tasks": ["2.5"] }
   ]
 }

@@ -162,6 +162,12 @@ For any client state with a set of Dirty_Blocks and any sequence of incoming App
 
 **Validates: Requirements 5.1, 5.2**
 
+### Property 6: A field the person changed during the agent's turn keeps the person's value
+
+For any document and any interleaving, within one agent turn, of the person's updates, agent reads, agent updates and agent removals, every field the person changed since the turn began still holds the person's latest value, and no Block the person edited is removed.
+
+**Validates: Requirements 2.4, 2.5**
+
 ## Error Handling
 
 ### Error Scenario 1: Human submission fails on the network
@@ -200,5 +206,8 @@ action sequence over `commitSubmission`, 300 runs. Property 5 drives a headless 
 (`createHeadlessEditor` from `skeleton/src/editor/test-support.ts`) through `applyToEditor` with generated agent and
 human commands, 120 runs. Properties 3 and 4 are plain properties over `diffDocs`, 300 runs. Files:
 `skeleton/src/doc/diff.property.test.ts` (3, 4), `skeleton/src/doc/client-sync.property.test.ts` (1),
-`skeleton/src/doc/editing.property.test.ts` (2) and `skeleton/src/editor/dirty-block.property.test.ts` (5), each test
+`skeleton/src/doc/editing.property.test.ts` (2), `skeleton/src/editor/dirty-block.property.test.ts` (5) and
+`skeleton/src/agent/person-fields.property.test.ts` (6: generated turns over `planSubmission` and `applyOps`, 300
+runs; `applyOps` records the changed fields on a person's update, `personChangedFields` reads them from the log
+entries since the turn's `startSeq`, and `planSubmission` keeps them), each test
 tagged `// Feature: editing-together, Property N: <title>`.

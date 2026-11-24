@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto"
 
 import type { Registry } from "../blocks/registry"
+import { jsonEqual } from "../doc/equal"
 import { documentOutline } from "../doc/outline"
 import { expectedVFor, type SeenRevisions } from "../doc/seen"
 import type { Block, BlockId, Doc, Op, Rejected, SubmitResult } from "../doc/types"
@@ -54,7 +55,12 @@ export interface DocToolOutput {
   summary: string
   accepted: ToolAccepted[]
   rejected: ToolRejection[]
+  /** Fields of the updated block that kept the person's value: they edited them during this turn. */
+  kept?: { id: BlockId; fields: string[] }
 }
+
+/** Per block, the fields the person changed since this turn began (doc/ops personChangedFields). */
+export type PersonChanges = ReadonlyMap<BlockId, ReadonlySet<string>>
 
 export interface ReadDocumentOutput {
   outline: string
@@ -67,6 +73,8 @@ export interface PlannedSubmission {
   blockIndex: number[]
   /** Refused before submitting (the store never saw them). */
   refused: ToolRejection[]
+  /** update_block: the fields that kept the person's value. */
+  kept?: { id: BlockId; fields: string[] }
 }
 
 type Input = Record<string, unknown>
@@ -82,7 +90,13 @@ const asItem = (value: unknown) => (value ?? {}) as { type: string } & Record<st
 export function planSubmission(
   name: Exclude<DocToolName, "read_document">,
   input: Input,
-  { registry, doc, seen, opId }: { registry: Registry; doc: Doc; seen: SeenRevisions; opId: string },
+  {
+    registry,
+    doc,
+    seen,
+    opId,
+    personChanges,
+  }: { registry: Registry; doc: Doc; seen: SeenRevisions; opId: string; personChanges?: PersonChanges },
 ): PlannedSubmission {
   const plan: PlannedSubmission = { ops: [], blockIndex: [], refused: [] }
   const id = String(input.id ?? "")
@@ -120,20 +134,52 @@ export function planSubmission(
         })
         return plan
       }
-      plan.ops.push({ kind: "update", id, data, ...withExpectedV(seen, id) })
+      // The person wins, per field: what they changed during this turn keeps their value, also
+      // when the agent has read the block since. A full replacement written from an older view of
+      // the block would otherwise put the old value back.
+      const theirs = personChanges?.get(id)
+      let next = data
+      if (current && theirs?.size && isRecord(data) && isRecord(current.data)) {
+        const merged: Record<string, unknown> = { ...data }
+        const kept: string[] = []
+        for (const field of theirs) {
+          if (!jsonEqual(merged[field], current.data[field])) kept.push(field)
+          if (field in current.data) merged[field] = current.data[field]
+          else delete merged[field]
+        }
+        if (jsonEqual(merged, current.data)) {
+          plan.refused.push({ id, reason: "conflict", message: EDITED_THIS_TURN, current: viewOf(current, registry) })
+          return plan
+        }
+        next = merged
+        if (kept.length > 0) plan.kept = { id, fields: kept.sort() }
+      }
+      plan.ops.push({ kind: "update", id, data: next, ...withExpectedV(seen, id) })
       plan.blockIndex.push(0)
       return plan
     }
-    case "remove_block":
+    case "remove_block": {
+      const current = doc.blocks.find((block) => block.id === id)
+      if (current && personChanges?.get(id)?.size) {
+        plan.refused.push({ id, reason: "conflict", message: EDITED_THIS_TURN, current: viewOf(current, registry) })
+        return plan
+      }
       plan.ops.push({ kind: "remove", id, ...withExpectedV(seen, id) })
       plan.blockIndex.push(0)
       return plan
+    }
     case "move_block":
       plan.ops.push({ kind: "move", id, after: (input.after ?? null) as BlockId | null })
       plan.blockIndex.push(0)
       return plan
   }
 }
+
+const EDITED_THIS_TURN =
+  "The person edited this block while you were working. Their version is kept; it is shown in `current`. Say so in one short line and move on."
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
 
 function withExpectedV(seen: SeenRevisions, id: BlockId): { expectedV?: number } {
   const v = expectedVFor(seen, id)
@@ -186,11 +232,13 @@ export function describeOutcome(
   const done = accepted.map((a) => `${a.id} [${a.type}]`).join(", ")
   const failed = rejected.map((r) => `${r.block !== undefined ? `block ${r.block + 1}` : (r.id ?? "op")} (${r.reason}): ${r.message}`)
   const verb = write ? "Wrote" : name === "update_block" ? "Updated" : name === "remove_block" ? "Removed" : "Moved"
+  const kept = accepted.length > 0 ? plan.kept : undefined
   const summary = [
     accepted.length > 0 ? `${verb} ${done}.` : "Nothing changed.",
+    ...(kept ? [`The person edited ${kept.fields.join(", ")} of ${kept.id} while you were working: their value was kept, the rest of your update is in.`] : []),
     ...(failed.length > 0 ? [`Rejected ${failed.join(" ")}`] : []),
   ].join(" ")
-  return { summary, accepted, rejected }
+  return { summary, accepted, rejected, ...(kept ? { kept } : {}) }
 }
 
 export function readDocumentOutput(doc: Doc, registry: Registry): ReadDocumentOutput {

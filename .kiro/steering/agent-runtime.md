@@ -72,6 +72,9 @@ the person's current block on a conflict. Before each model step `prepareStep` a
 blocks the person changed; the note does not count as seen, so the agent must read a block before it changes it.
 When the agent's change is rejected because the person edited the block, the agent keeps the person's version and
 says so in one short line ("Kept your price: € 520").
+Fields the person changed since the turn began keep the person's value in every agent `update_block` of that turn
+(the rest of the update lands; the tool result lists them under `kept`), and such a block is not removed. The
+step reads them from the log since `startSeq` (`personChangedFields`); `planSubmission` applies the rule.
 
 ## Model
 

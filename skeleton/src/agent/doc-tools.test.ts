@@ -89,4 +89,52 @@ describe("document tools", () => {
     expect(output.outline).toContain("s1 [stay v2 by person]")
     expect(output.blocks[1]).toEqual({ id: "s1", type: "stay", v: 2, by: "human", data: { name: "Hotel Alfama", nights: 3 } })
   })
+
+  // The person edited the stay's name while the agent worked. The agent has read the block since
+  // (its seen revision is current), so only the per-field rule protects the person's text.
+  const personChanges = new Map([["s1", new Set(["name"])]])
+
+  test("a field the person changed this turn keeps their value; the rest of the update lands", () => {
+    const plan = planSubmission(
+      "update_block",
+      { id: "s1", data: { type: "stay", name: "Hotel Old Name", nights: 4 } },
+      { registry, doc, seen: seeDocument(doc), opId: "t:c", personChanges },
+    )
+    expect(plan.refused).toEqual([])
+    expect(plan.ops).toMatchObject([{ kind: "update", id: "s1", data: { name: "Hotel Alfama", nights: 4 }, expectedV: 2 }])
+    expect(plan.kept).toEqual({ id: "s1", fields: ["name"] })
+    const result = applyOps(doc, { opId: "t:c", actor: "agent", ops: plan.ops }, registry)
+    const output = describeOutcome("update_block", plan, result, { registry, doc })
+    expect(output.kept).toEqual({ id: "s1", fields: ["name"] })
+    expect(output.summary).toMatch(/their value was kept/)
+    expect(result.doc.blocks[1].data).toEqual({ name: "Hotel Alfama", nights: 4 })
+  })
+
+  test("an update that would only undo the person's edit is refused as a conflict", () => {
+    const plan = planSubmission(
+      "update_block",
+      { id: "s1", data: { type: "stay", name: "Hotel Old Name", nights: 3 } },
+      { registry, doc, seen: seeDocument(doc), opId: "t:c", personChanges },
+    )
+    expect(plan.ops).toEqual([])
+    expect(plan.refused).toMatchObject([{ id: "s1", reason: "conflict", current: { id: "s1", data: { name: "Hotel Alfama", nights: 3 } } }])
+  })
+
+  test("a block the person edited this turn is not removed; an untouched one is", () => {
+    const refused = planSubmission("remove_block", { id: "s1" }, { registry, doc, seen: seeDocument(doc), opId: "t:c", personChanges })
+    expect(refused.ops).toEqual([])
+    expect(refused.refused).toMatchObject([{ id: "s1", reason: "conflict" }])
+    const removed = planSubmission("remove_block", { id: "p1" }, { registry, doc, seen: seeDocument(doc), opId: "t:c", personChanges })
+    expect(removed.ops).toMatchObject([{ kind: "remove", id: "p1" }])
+  })
+
+  test("without an edit by the person this turn, the agent's update is taken whole", () => {
+    const plan = planSubmission(
+      "update_block",
+      { id: "s1", data: { type: "stay", name: "Hotel New", nights: 4 } },
+      { registry, doc, seen: seeDocument(doc), opId: "t:c", personChanges: new Map() },
+    )
+    expect(plan.ops).toMatchObject([{ kind: "update", id: "s1", data: { name: "Hotel New", nights: 4 } }])
+    expect(plan.kept).toBeUndefined()
+  })
 })

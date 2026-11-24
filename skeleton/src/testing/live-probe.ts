@@ -7,8 +7,9 @@
 //   pnpm test:live                                          # all scenarios
 //   pnpm test:live --only write,question --base http://localhost:3100
 //
-// Scenarios: write, revise, person (the person's edit reaches the agent), question (a reply that
-// leaves the document alone), reload (cut the stream and re-attach), stop.
+// Scenarios: write, revise, person (the person's edit reaches the agent), overwrite (the person's
+// edit survives the agent rewriting that block), question (a reply that leaves the document alone),
+// reload (cut the stream and re-attach), stop.
 // Each prints PASS or FAIL lines; the exit code is the number of failures.
 
 import { randomUUID } from "node:crypto"
@@ -224,6 +225,41 @@ async function person(ws: Workspace): Promise<void> {
   check("person: the person's paragraph is still theirs", now?.by === "human" && JSON.stringify(now.data).includes(marker), now)
 }
 
+/** The person edits a block while the agent rewrites the document; the agent re-reads and writes over it. */
+async function overwrite(ws: Workspace): Promise<void> {
+  const before = await getDoc(ws.docId)
+  const target = before.blocks.filter((block) => block.type === "activity").at(-1)
+  if (!target) return check("overwrite: the document has an activity to edit", false)
+  const data = target.data as Record<string, unknown>
+  const marker = "Zimbro-4K"
+  const title = `${String(data.title)} (${marker})`
+  const response = await sendMessage(ws.chatId, "Rewrite the description of every activity as one short sentence.")
+  check("overwrite: the message is accepted", response.ok, response.status)
+  let edited = false
+  // The edit lands after the agent's first change, so the agent has already read the old version.
+  await readChunks(response, (seen) => {
+    if (!edited && docOps(seen).some((entry) => entry.ops.length > 0)) {
+      edited = true
+      void fetch(`${BASE}/api/docs/${ws.docId}/ops`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ opId: randomUUID(), actor: "human", ops: [{ kind: "update", id: target.id, data: { ...data, title } }] }),
+      }).then((r) => check("overwrite: the person's edit is accepted mid-run", r.ok, r.status))
+    }
+    return false
+  })
+  const snap = await waitIdle(ws.chatId)
+  check("overwrite: the turn ends idle with no error", snap.status === "idle" && !snap.lastError, snap.lastError)
+  check("overwrite: the person's edit landed during the run", edited)
+  const now = (await getDoc(ws.docId)).blocks.find((block) => block.id === target.id)
+  const nowData = (now?.data ?? {}) as Record<string, unknown>
+  check("overwrite: the title the person typed is still there", nowData.title === title, nowData.title)
+  note(`description ${jsonEqual(nowData.description, data.description) ? "left as it was" : "rewritten by the agent"}; block is now by ${now?.by}`)
+  const tools = toolParts(lastReply(snap)) as (ToolPart & { input?: { id?: string }; output?: { kept?: { fields: string[] } } })[]
+  const onTarget = tools.filter((part) => part.input?.id === target.id)
+  note(`agent calls on that block: ${onTarget.map((part) => `${part.type.replace("tool-", "")}${part.output?.kept ? ` kept ${part.output.kept.fields.join(",")}` : ""}${part.output?.rejected?.length ? ` rejected ${part.output.rejected.map((r) => r.reason).join(",")}` : ""}`).join("; ") || "none"}`)
+}
+
 async function question(ws: Workspace): Promise<void> {
   const before = await getDoc(ws.docId)
   const { reply } = await turn("question", ws, "Should they take the train or a taxi from the airport into Porto? Answer in the chat only; do not change the document.")
@@ -276,9 +312,10 @@ async function main(): Promise<void> {
   const only = args.only?.split(",")
   const want = (name: string) => !only || only.includes(name)
   let ws: Workspace | undefined
-  if (want("write") || want("revise") || want("person") || want("question")) ws = await write()
+  if (want("write") || want("revise") || want("person") || want("overwrite") || want("question")) ws = await write()
   if (ws && want("revise")) await revise(ws)
   if (ws && want("person")) await person(ws)
+  if (ws && want("overwrite")) await overwrite(ws)
   if (ws && want("question")) await question(ws)
   if (want("reload")) await reload()
   if (want("stop")) await stop()

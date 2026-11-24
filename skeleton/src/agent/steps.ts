@@ -11,6 +11,7 @@ import { asSchema, type ModelMessage } from "ai"
 import type { z } from "zod"
 import { FatalError, getWritable } from "workflow"
 
+import { personChangedFields } from "../doc/ops"
 import { changesSinceSeen, seeBlocks, seeDocument, seeResult, type SeenRevisions } from "../doc/seen"
 import type { Doc } from "../doc/types"
 import { WRITE_BLOCKS_ASKED } from "../blocks/limits"
@@ -39,6 +40,8 @@ export interface TurnInput {
   schemas: DocToolSchemas
   /** What the agent has seen at the start: the outline in the system prompt. */
   seen: SeenRevisions
+  /** The document's seq when the turn began; the person's edits after it are protected for this turn. */
+  startSeq: number
   providerOptions: Record<string, JSONObject>
 }
 
@@ -86,6 +89,7 @@ export async function loadTurnStep(chatId: string, turnId: string): Promise<Turn
     modelRef,
     schemas,
     seen: seeDocument(doc),
+    startSeq: doc.seq,
     providerOptions: agentProviderOptions(modelRef, { docId: doc.id, chatId }),
   }
 }
@@ -106,6 +110,7 @@ export async function documentToolStep(
   turn: TurnRef,
   toolCallId: string,
   seen: SeenRevisions,
+  startSeq: number,
 ): Promise<ToolStepResult> {
   "use step"
   const { app, docs } = await stores()
@@ -114,7 +119,12 @@ export async function documentToolStep(
   if (name === "read_document") return { output: readDocumentOutput(doc, registry), seen: seeDocument(doc) }
 
   const opId = opIdFor(turn.turnId, toolCallId)
-  const plan = planSubmission(name, input, { registry, doc, seen, opId })
+  // Only a change or a removal can undo the person's work; a write or a move cannot.
+  const personChanges =
+    name === "update_block" || name === "remove_block"
+      ? personChangedFields(await docs.getOpsSince(turn.docId, startSeq))
+      : undefined
+  const plan = planSubmission(name, input, { registry, doc, seen, opId, personChanges })
   const shown = plan.refused.flatMap((refusal) => (refusal.current ? [refusal.current] : []))
   if (plan.ops.length === 0) {
     return { output: describeOutcome(name, plan, null, { registry, doc }), seen: seeBlocks(seen, shown) }

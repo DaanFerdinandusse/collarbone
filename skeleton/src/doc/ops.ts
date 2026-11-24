@@ -6,6 +6,7 @@
 
 import { z } from "zod"
 
+import { jsonEqual } from "./equal"
 import { isGhostId, isValidBlockId } from "./ids"
 import { outline } from "./outline"
 import { storableProblem } from "./storable"
@@ -171,7 +172,14 @@ function resolveOp(blocks: readonly Block[], raw: unknown, actor: Actor, registr
       if (op.kind === "remove") return { op: { kind: "remove", id: op.id } }
       const valid = validateData(registry, current.type, op.data)
       if (!valid.ok) return reject(valid.reason, valid.message)
-      return { op: { kind: "update", id: op.id, data: valid.data } }
+      return {
+        op: {
+          kind: "update",
+          id: op.id,
+          data: valid.data,
+          ...(actor === "human" ? { changed: changedFields(current.data, valid.data) } : {}),
+        },
+      }
     }
     case "move": {
       if (op.after === op.id) return reject("invalid-op", "A block cannot be moved after itself.")
@@ -255,4 +263,33 @@ export function commitSubmission(
 export function resultOf(entry: LogEntry): Omit<SubmitResult, "duplicate"> {
   const { rejected, ...applied } = entry
   return { applied, rejected }
+}
+
+/** The top-level fields that differ between two versions of a block's data, sorted. */
+export function changedFields(before: unknown, after: unknown): string[] {
+  const a = isPlainRecord(before) ? before : {}
+  const b = isPlainRecord(after) ? after : {}
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !jsonEqual(a[key], b[key])).sort()
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/**
+ * The fields of each block that the person changed in these log entries. The agent's tool step
+ * reads the entries since its turn began: what the person typed during the run stays for that run.
+ */
+export function personChangedFields(entries: readonly Applied[]): Map<BlockId, Set<string>> {
+  const fields = new Map<BlockId, Set<string>>()
+  for (const entry of entries) {
+    if (entry.actor !== "human") continue
+    for (const op of entry.ops) {
+      if (op.kind !== "update" || !op.changed?.length) continue
+      const set = fields.get(op.id) ?? new Set<string>()
+      for (const field of op.changed) set.add(field)
+      fields.set(op.id, set)
+    }
+  }
+  return fields
 }

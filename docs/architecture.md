@@ -92,6 +92,12 @@ interface Applied { seq: number; opId: string; actor: 'agent' | 'human'; ops: Op
 - **The person wins.** A human `update`/`remove` is always accepted if the block exists (`expectedV` ignored).
   An agent `update`/`remove` is accepted only when `expectedV === block.v`. Otherwise it is rejected with
   `conflict` and the current block, so the agent sees the person's version (promise 8).
+- **The person wins per field, for the whole turn.** `applyOps` records on a person's `update` the top-level
+  fields it changed (`changed`). When the agent updates a block, the fields the person changed since the turn
+  began keep the person's value and the rest of the update lands; the tool result says which fields were kept.
+  An update that would change nothing else, and a removal of such a block, are rejected as `conflict`. This
+  holds also after the agent has read the block again: a full replacement written from an older view would
+  otherwise put the old value back.
 - **Missing anchor.** An agent insert after an unknown id is rejected (`anchor-missing`, with the document
   outline). A human insert after an unknown id goes to the end: a person's typing is never dropped.
 - **Idempotent.** A submission whose `opId` is already in the log returns the stored result (promise 3).
@@ -286,6 +292,7 @@ exactly these folder names, numbers and titles.
 3. Diffing a document against itself yields no operations
 4. Applying a diff reproduces the target document
 5. A dirty block is never overwritten on the client
+6. A field the person changed during the agent's turn keeps the person's value
 
 **block-contract** (`skeleton/src/blocks`)
 1. Every fixture satisfies its schema and survives storage

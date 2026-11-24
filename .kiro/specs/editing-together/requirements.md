@@ -44,6 +44,10 @@ presence of other people, offline editing, shared undo.
 1. WHEN the person sets a value in a Block, THE Document_Store SHALL keep that value until a later human Op on that Block or an agent Op whose `expectedV` equals the Block's revision after the person's change.
 2. WHEN THE Document_Store rejects an agent Op because of the person's change, THE Agent_Runtime SHALL return the person's current Block in the tool result.
 3. WHEN the agent's change to a Block is rejected because of the person's change, THE Agent_Runtime SHALL let the agent tell the person in one short line that it kept their version.
+4. WHEN the agent updates a Block in which the person changed a field since the agent's turn began, THE Agent_Runtime SHALL keep the person's value of that field and apply the rest of the agent's update, also when the agent has read the Block since the person's change.
+5. IF the agent's update of such a Block changes nothing but fields the person changed, or the agent removes such a Block, THEN THE Agent_Runtime SHALL reject it as a conflict and return the person's current Block.
+
+Criteria 4 and 5 come from a second real failure, seen with a real model: the person retitled a card during a run, the agent read the document again, and its full replacement of that card put the old title back.
 
 ### Requirement 3
 

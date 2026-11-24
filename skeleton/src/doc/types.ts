@@ -21,7 +21,17 @@ export interface Doc {
 
 export type Op =
   | { kind: "insert"; block: { id: BlockId; type: string; data: unknown }; after: BlockId | null } // null = at the top
-  | { kind: "update"; id: BlockId; data: unknown; expectedV?: number }
+  | {
+      kind: "update"
+      id: BlockId
+      data: unknown
+      expectedV?: number
+      /**
+       * Set by applyOps on a person's update (never read from a submission): the top-level fields
+       * whose value the update changed. The agent may not change these for the rest of its turn.
+       */
+      changed?: string[]
+    }
   | { kind: "remove"; id: BlockId; expectedV?: number }
   | { kind: "move"; id: BlockId; after: BlockId | null }
 

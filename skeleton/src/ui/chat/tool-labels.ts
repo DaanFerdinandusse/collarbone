@@ -211,6 +211,13 @@ function describeSingle(call: ToolCall, verbs: { active: string; done: string },
     return { title: `Kept your version of ${label}`, status: "done", lines: [], notes: [] }
   }
   if (rejections.length) return { title: `Could not change ${label}`, status: "error", lines: [], notes: [] }
+  // The person edited some fields while the agent worked: those kept the person's value.
+  const kept = record(record(call.output)?.kept)?.fields
+  if (Array.isArray(kept) && kept.length > 0) {
+    const fields = kept.map((field) => humanize(String(field)).toLowerCase()).join(", ")
+    const theirs = blockLabel(type, existing?.data ?? next, ctx)
+    return { title: `${verbs.done} ${theirs}, kept your ${fields}`, status: "done", lines: [], notes: [] }
+  }
   return { title: `${verbs.done} ${label}`, status: "done", lines: [], notes: [] }
 }
 
