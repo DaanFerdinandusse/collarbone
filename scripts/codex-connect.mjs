@@ -25,7 +25,7 @@ const args = process.argv.slice(2)
 const fileFlag = args.indexOf("--file")
 const fileArg = fileFlag === -1 ? undefined : args[fileFlag + 1]
 if (fileFlag !== -1 && !fileArg) fail("--file needs a path.")
-const names = args.filter((arg, index) => index !== fileFlag && index !== fileFlag + 1)
+const names = fileFlag === -1 ? args : args.filter((_, index) => index !== fileFlag && index !== fileFlag + 1)
 
 const apps = readdirSync(join(root, "apps"), { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(join(root, "apps", entry.name, "collarbone.config.ts")))
