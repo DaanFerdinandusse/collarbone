@@ -11,3 +11,5 @@ playwright-report/
 .DS_Store
 **/app/.well-known/workflow/
 .claude/
+# Next writes this file on every dev and build run (the paths differ between the two).
+next-env.d.ts
