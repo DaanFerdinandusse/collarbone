@@ -132,7 +132,7 @@ export default defineBlock({
                     const value = event.currentTarget.valueAsNumber
                     edit.set({ durationMinutes: Number.isInteger(value) && value >= 5 ? value : undefined })
                   }}
-                  className={`${quietInput} w-[6ch] [appearance:textfield]`}
+                  className={`${quietInput} w-[6ch] field-sizing-content supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:min-w-[1ch] [appearance:textfield]`}
                 />{" "}
                 min
               </span>
@@ -156,7 +156,7 @@ export default defineBlock({
                           : undefined,
                     })
                   }}
-                  className={`${quietInput} w-[7ch] [appearance:textfield]`}
+                  className={`${quietInput} w-[7ch] field-sizing-content supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:min-w-[1ch] [appearance:textfield]`}
                 />{" "}
                 {data.price?.currency ?? "EUR"} per person
               </span>

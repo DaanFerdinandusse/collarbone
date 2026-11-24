@@ -178,7 +178,7 @@ export default defineBlock({
                             const value = event.currentTarget.valueAsNumber
                             edit.set({ travellers: Number.isInteger(value) && value >= 1 ? value : undefined })
                           }}
-                          className="w-[3ch] border-0 border-b border-dotted border-(--color-border) bg-transparent p-0 text-inherit [appearance:textfield]"
+                          className="w-[3ch] field-sizing-content supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:min-w-[1ch] border-0 border-b border-dotted border-(--color-border) bg-transparent p-0 text-inherit [appearance:textfield]"
                         />{" "}
                         travellers
                       </span>

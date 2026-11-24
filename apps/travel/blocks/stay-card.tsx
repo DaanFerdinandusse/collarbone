@@ -143,7 +143,7 @@ export default defineBlock({
                     const value = event.currentTarget.valueAsNumber
                     if (Number.isInteger(value) && value >= 1) edit.set({ nights: value })
                   }}
-                  className={`${quietInput} w-[3ch]`}
+                  className={`${quietInput} w-[3ch] field-sizing-content supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:min-w-[1ch]`}
                 />
               ) : (
                 data.nights
