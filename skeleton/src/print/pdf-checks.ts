@@ -62,8 +62,28 @@ export function blankViolations(printed: PrintedCase): string[] {
   return out
 }
 
+// Whitespace, hyphens and the invisible direction marks a PDF adds around right-to-left runs do not count.
 const squash = (text: string): string =>
-  text.normalize("NFKC").replace(/[\s\u00ad\u2010\u2011-]+/g, "").toUpperCase()
+  text.normalize("NFKC").replace(/[\s\u00ad\u2010\u2011\u200e\u200f\u202a-\u202e\u2066-\u2069-]+/g, "").toUpperCase()
+
+const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/
+const letters = (word: string): string => [...squash(word)].sort().join("")
+/**
+ * A PDF stores right-to-left text in the order it was painted: the words of a line come out reversed, and the
+ * letters around a ligature (lam-alef) swap places. So a right-to-left word counts as present when some word on
+ * the pages has the same letters.
+ */
+function wordFinder(pageTexts: readonly string[]): (word: string) => boolean {
+  const joined = pageTexts.map(squash).join("")
+  let rtlWords: Set<string> | undefined
+  return (word) => {
+    const needle = squash(word)
+    if (joined.includes(needle)) return true
+    if (!RTL.test(needle)) return false
+    rtlWords ??= new Set(pageTexts.join(" ").split(/\s+/).filter((token) => RTL.test(token)).map(letters))
+    return rtlWords.has(letters(word))
+  }
+}
 
 /**
  * Property 3: every page has the paper size of print.css, nothing is painted outside a page, and every visible
@@ -81,7 +101,8 @@ export function paintViolations(printed: PrintedCase, geometry: PageGeometry): s
   for (const item of paintedOutside(printed.pdf)) {
     out.push(`page ${item.page + 1}: ${item.kind} "${item.text}" painted at [${item.bbox.map(Math.round).join(", ")}], outside the page`)
   }
-  const texts = pageTexts(printed.pdf).map(squash)
+  const raw = pageTexts(printed.pdf)
+  const texts = raw.map(squash)
   const pages = markerPages(printed)
   for (const layout of printed.layouts) {
     const at = pages.get(layout.index)!
@@ -89,7 +110,8 @@ export function paintViolations(printed: PrintedCase, geometry: PageGeometry): s
     const spanned = texts.slice(at.start, at.end + 1).join("")
     // Whole text nodes first. A block laid out in columns that breaks across pages interleaves its columns in
     // the PDF text, so a node then only needs each of its words on the block's pages.
-    const shown = (text: string) => spanned.includes(squash(text)) || text.split(/\s+/).every((word) => spanned.includes(squash(word)))
+    const hasWord = wordFinder(raw.slice(at.start, at.end + 1))
+    const shown = (text: string) => spanned.includes(squash(text)) || text.split(/\s+/).every(hasWord)
     const missing = layout.texts.find((text) => !shown(text))
     if (missing) out.push(`${name(layout)}: "${missing.slice(0, 50)}" is not in the PDF on pages ${at.start + 1} to ${at.end + 1}`)
   }
