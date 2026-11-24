@@ -1,6 +1,7 @@
 import { defineBlock } from "@collarbone/skeleton/blocks"
 import { z } from "zod"
 
+import { roofOf } from "./derive"
 import { editOnly, formatNumber, labelClass } from "./fields"
 import { NumberInput, SelectInput, TextInput } from "./parts"
 
@@ -16,7 +17,8 @@ const item = z.object({
     .int()
     .min(1)
     .max(500)
-    .describe("How many units. For the panels this is the total panel count of the roof layout."),
+    .optional()
+    .describe("How many units; leave out for one. Never for the panels: their count is the roof layout's and is shown for you."),
   warrantyYears: z.number().int().min(1).max(50).describe("Product warranty in years."),
   spec: z.string().min(1).max(120).optional().describe("One short spec line, for example '420 W, 21.6 % efficient'."),
 })
@@ -27,7 +29,7 @@ export default defineBlock({
   title: "Equipment",
   agent: {
     whenToUse:
-      "The hardware list: the panels, the inverter and the battery if there is one, each with model, quantity and warranty. The panel quantity equals the total panels in the roof layout.",
+      "The hardware list: the panels, the inverter and the battery if there is one, each with model, quantity and warranty. Write one panel line at most, without a quantity: it shows the total panels of the roof layout. Name the same panel wattage as the roof layout in the model.",
     avoidWhen: "Prices (use payback or financing) or the drawn roof (use roofLayout).",
   },
   schema: z.object({
@@ -38,19 +40,18 @@ export default defineBlock({
   fixtures: {
     typical: {
       items: [
-        { kind: "panel", model: "Aiko Neostar 2P 420 W", quantity: 20, warrantyYears: 25, spec: "420 W, 21.6 % efficient" },
+        { kind: "panel", model: "Aiko Neostar 2P 420 W", warrantyYears: 25, spec: "420 W, 21.6 % efficient" },
         { kind: "inverter", model: "SolarEdge SE8K", quantity: 1, warrantyYears: 12 },
         { kind: "battery", model: "Tesla Powerwall 3", quantity: 1, warrantyYears: 10, spec: "13.5 kWh usable" },
       ],
     },
-    minimal: { items: [{ kind: "panel", model: "Panel 400 W", quantity: 8, warrantyYears: 20 }] },
+    minimal: { items: [{ kind: "panel", model: "Panel 400 W", warrantyYears: 20 }] },
     extreme: {
       title: "Everything that goes on the roof, in the cellar and on the wall of the garage",
       items: [
-        { kind: "panel", model: "Unbreakablemodelnamewithoutanyspacesatalltoseehowitwrapsonaphone-4200-W-Pro", quantity: 500, warrantyYears: 50, spec: "Averyveryverylongwordwithoutanyspacesthatmustwrapinsteadofoverflowing-1234567" },
+        { kind: "panel", model: "Unbreakablemodelnamewithoutanyspacesatalltoseehowitwrapsonaphone-4200-W-Pro", warrantyYears: 50, spec: "Averyveryverylongwordwithoutanyspacesthatmustwrapinsteadofoverflowing-1234567" },
         { kind: "inverter", model: "Premium Hybrid String Inverter with Integrated Smart Energy Management 12 kW", quantity: 3, warrantyYears: 15, spec: "Three-phase, 12 kW, dual MPPT, 98.4 % peak efficiency, Wi-Fi and Ethernet" },
         { kind: "battery", model: "Modular Home Battery Storage Tower with Backup Gateway 27 kWh", quantity: 2, warrantyYears: 10, spec: "27 kWh usable" },
-        { kind: "panel", model: "Second panel type for the garage roof", quantity: 12, warrantyYears: 25 },
         { kind: "inverter", model: "Micro inverter 400 VA", quantity: 12, warrantyYears: 25 },
         { kind: "battery", model: "Second battery", quantity: 1, warrantyYears: 10 },
       ],
@@ -58,8 +59,24 @@ export default defineBlock({
     },
   },
   pdf: { keepTogether: true },
+  // The roof layout the panel quantity is read from: 20 panels.
+  fixtureDoc: [
+    {
+      type: "roofLayout",
+      data: {
+        planes: [
+          { label: "South roof", panels: 12, columns: 4, orientation: "south", tilt: 35 },
+          { label: "Garage", panels: 8, columns: 4, orientation: "west", tilt: 20 },
+        ],
+        panelWatts: 420,
+      },
+    },
+  ],
   skeleton: { minHeight: 260 },
-  Render({ data, edit }) {
+  Render({ data, edit, doc }) {
+    const panels = roofOf(doc)?.panels
+    // Panels: the roof layout's count (nothing when there is no roof layout). Others: what the agent wrote, else one.
+    const countOf = (entry: Item): number | undefined => (entry.kind === "panel" ? panels : (entry.quantity ?? 1))
     const setItem = (index: number, patch: Partial<Item>) =>
       edit?.set({ items: data.items.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)) })
 
@@ -98,15 +115,17 @@ export default defineBlock({
                 ) : null}
               </div>
               <p className="m-0 flex flex-col items-end gap-1 text-right font-(family-name:--font-sans) text-[14px] tabular-nums">
-                <span className="wrap-anywhere">
-                  {edit ? (
-                    <>
-                      <NumberInput label="Quantity" value={entry.quantity} onValue={(v) => v !== undefined && v >= 1 && setItem(index, { quantity: Math.min(500, v) })} className="text-right" /> units
-                    </>
-                  ) : (
-                    `${formatNumber(entry.quantity)} × `
-                  )}
-                </span>
+                {countOf(entry) !== undefined ? (
+                  <span className="wrap-anywhere">
+                    {edit && entry.kind !== "panel" ? (
+                      <>
+                        <NumberInput label="Quantity" value={entry.quantity ?? 1} onValue={(v) => v !== undefined && v >= 1 && setItem(index, { quantity: Math.min(500, v) })} className="text-right" /> units
+                      </>
+                    ) : (
+                      `${formatNumber(countOf(entry) ?? 0)} × `
+                    )}
+                  </span>
+                ) : null}
                 <span className="text-(--color-muted-foreground) wrap-anywhere">
                   {edit ? (
                     <>

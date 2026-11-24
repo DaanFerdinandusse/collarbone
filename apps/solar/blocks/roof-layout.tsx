@@ -96,7 +96,7 @@ export default defineBlock({
   title: "Roof layout",
   agent: {
     whenToUse:
-      "The drawn roof plan: one to four roof planes, each with its panels in rows and columns, the direction it faces and its tilt. The panel counts of all planes add up to the panel count in the equipment block and in the system size.",
+      "The drawn roof plan: one to four roof planes, each with its panels in rows and columns, the direction it faces and its tilt. The panel counts of all planes add up to the panel count shown in the equipment block, and with the panel watts they give the system size on the cover and the yearly production. Those are worked out from this block, so this is the one place the panel count and watts are written.",
     avoidWhen: "A photo of the house, or equipment details (use equipment).",
   },
   schema: z.object({
@@ -107,8 +107,7 @@ export default defineBlock({
       .int()
       .min(100)
       .max(1000)
-      .optional()
-      .describe("The rated power of one panel in watts; with the panel count it gives the system size."),
+      .describe("The rated power of one panel in watts; with the panel count it gives the system size on the cover."),
     note: z.string().min(1).max(400).optional().describe("One sentence on shading, obstacles or spacing."),
   }),
   fixtures: {
@@ -120,7 +119,7 @@ export default defineBlock({
       panelWatts: 420,
       note: "The chimney shades the top left corner of the garage roof in winter; the panels keep clear of it.",
     },
-    minimal: { planes: [{ label: "Roof", panels: 6, columns: 3, orientation: "south", tilt: 30 }] },
+    minimal: { planes: [{ label: "Roof", panels: 6, columns: 3, orientation: "south", tilt: 30 }], panelWatts: 400 },
     extreme: {
       title: "The roof plan for the main house, the garage, the barn and the garden office",
       planes: [
@@ -154,17 +153,15 @@ export default defineBlock({
           </h2>
           <p className="m-0 font-(family-name:--font-sans) text-[15px] text-(--color-muted-foreground) wrap-anywhere">
             <span>{formatNumber(total)} {total === 1 ? "panel" : "panels"}</span>
-            {data.panelWatts !== undefined ? (
-              <span data-field="panelWatts">
-                {" · "}
-                {formatNumber((total * data.panelWatts) / 1000, 1)} kW at {formatNumber(data.panelWatts)} W each
-              </span>
-            ) : null}
+            <span data-field="panelWatts">
+              {" · "}
+              {formatNumber((total * data.panelWatts) / 1000, 1)} kW at {formatNumber(data.panelWatts)} W each
+            </span>
           </p>
           {edit ? (
-            <p {...editOnly(data.panelWatts)} className="m-0 font-(family-name:--font-sans) text-[13px] text-(--color-muted-foreground)">
+            <p className="m-0 font-(family-name:--font-sans) text-[13px] text-(--color-muted-foreground)">
               Watts per panel:{" "}
-              <NumberInput label="Watts per panel" value={data.panelWatts} onValue={(value) => edit.set({ panelWatts: value })} />
+              <NumberInput label="Watts per panel" value={data.panelWatts} onValue={(value) => value !== undefined && value >= 100 && edit.set({ panelWatts: Math.min(1000, value) })} />
             </p>
           ) : null}
         </div>

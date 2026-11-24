@@ -1,6 +1,7 @@
 import { defineBlock } from "@collarbone/skeleton/blocks"
 import { z } from "zod"
 
+import { costOf, loanMonthly } from "./derive"
 import { currencyCode, editOnly, formatMoney, formatNumber, labelClass } from "./fields"
 import { NumberInput, SelectInput, TextInput } from "./parts"
 
@@ -10,10 +11,22 @@ const kindLabel = (kind: Kind): string => kind.charAt(0).toUpperCase() + kind.sl
 
 const option = z.object({
   kind: z.enum(KINDS),
-  upfront: z.number().int().min(0).max(10000000).optional().describe("What is paid at the start; for cash the whole price."),
-  monthly: z.number().int().min(1).max(100000).optional().describe("The monthly amount; leave out for cash."),
-  termYears: z.number().int().min(1).max(40).optional().describe("The length of the loan or lease in years."),
-  ratePercent: z.number().min(0).max(30).optional().describe("The yearly interest rate of a loan, in percent."),
+  upfront: z
+    .number()
+    .int()
+    .min(0)
+    .max(10000000)
+    .optional()
+    .describe("What is paid at the start of a loan or lease (a down payment). Leave out for cash: its price is the payback block's cost."),
+  monthly: z
+    .number()
+    .int()
+    .min(1)
+    .max(100000)
+    .optional()
+    .describe("The monthly amount of a lease, as the lessor quotes it. Leave out for cash and for a loan: a loan's amount is worked out from the cost, the term and the rate."),
+  termYears: z.number().int().min(1).max(40).optional().describe("The length of the loan or lease in years. A loan needs it."),
+  ratePercent: z.number().min(0).max(30).optional().describe("The yearly interest rate of a loan, in percent; leave out when you were not given one (0 %)."),
   note: z.string().min(1).max(160).optional().describe("One short line, for example who owns the system at the end."),
 })
 type Option = z.output<typeof option>
@@ -23,7 +36,7 @@ export default defineBlock({
   title: "Financing",
   agent: {
     whenToUse:
-      "One to three ways to pay (cash, loan, lease) side by side, each with the monthly amount. Cash upfront equals the cost in the payback block.",
+      "One to three ways to pay (cash, loan, lease) side by side, each with the monthly amount. Never write the cost of cash or the monthly amount of a loan: the cost comes from the payback block and the loan's monthly amount is worked out from it, the term and the rate.",
     avoidWhen: "The payback curve (use payback).",
   },
   schema: z.object({
@@ -36,8 +49,8 @@ export default defineBlock({
     typical: {
       currency: "EUR",
       options: [
-        { kind: "cash", upfront: 14800, note: "You own the system from day one." },
-        { kind: "loan", upfront: 0, monthly: 168, termYears: 10, ratePercent: 4.9, note: "You own the system; the loan is paid off in 10 years." },
+        { kind: "cash", note: "You own the system from day one." },
+        { kind: "loan", upfront: 0, termYears: 10, ratePercent: 4.9, note: "You own the system; the loan is paid off in 10 years." },
         { kind: "lease", upfront: 500, monthly: 119, termYears: 15 },
       ],
     },
@@ -46,19 +59,33 @@ export default defineBlock({
       title: "Three ways to pay for the whole installation on the main house and the barn",
       currency: "CHF",
       options: [
-        { kind: "cash", upfront: 10000000, monthly: 100000, termYears: 40, ratePercent: 30, note: "Averyveryverylongwordwithoutanyspacesthatmustwrapinsteadofoverflowingthecontainer-1234567890" },
-        { kind: "loan", upfront: 9999999, monthly: 99999, termYears: 39, ratePercent: 29.9, note: "A very long conditions sentence that goes on and on, to see how a narrow column wraps it onto many lines." },
+        { kind: "cash", note: "Averyveryverylongwordwithoutanyspacesthatmustwrapinsteadofoverflowingthecontainer-1234567890" },
+        { kind: "loan", upfront: 9999999, termYears: 39, ratePercent: 29.9, note: "A very long conditions sentence that goes on and on, to see how a narrow column wraps it onto many lines." },
         { kind: "lease", upfront: 1, monthly: 1, termYears: 1, ratePercent: 0, note: "Short." },
       ],
       note: "Averyveryverylongwordwithoutanyspacesthatmustwrapinsteadofoverflowingthecontainer, then a long sentence on the conditions.",
     },
   },
+  // The payback block whose cost the cash price and the loan are worked out from.
+  fixtureDoc: [{ type: "payback", data: { currency: "EUR", cost: 14800, pricePerKwh: 0.28 } }],
   pdf: { keepTogether: true },
   skeleton: { minHeight: 300 },
-  Render({ data, edit }) {
+  Render({ data, edit, doc }) {
+    const cost = costOf(doc)
+    // What is shown per option: cash costs what payback says; a loan's monthly amount follows from the cost less the
+    // down payment, the term and the rate; a lease's amounts are the lessor's.
+    const amounts = (entry: Option): { upfront?: number; monthly?: number } => {
+      if (entry.kind === "cash") return { upfront: cost }
+      if (entry.kind === "loan")
+        return {
+          upfront: entry.upfront,
+          monthly: cost !== undefined && entry.termYears !== undefined ? loanMonthly(Math.max(0, cost - (entry.upfront ?? 0)), entry.termYears, entry.ratePercent) : undefined,
+        }
+      return { upfront: entry.upfront, monthly: entry.monthly }
+    }
     const setOption = (index: number, patch: Partial<Option>) =>
       edit?.set({ options: data.options.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)) })
-    const num = (index: number, key: "upfront" | "monthly" | "termYears" | "ratePercent", label: string, integer = true) => (
+    const num = (index: number, key: "upfront" | "termYears" | "ratePercent" | "monthly", label: string, integer = true) => (
       <NumberInput
         label={label}
         integer={integer}
@@ -89,20 +116,20 @@ export default defineBlock({
                   kindLabel(entry.kind)
                 )}
               </p>
-              {entry.monthly !== undefined || edit ? (
-                <p data-field={`options.${index}.monthly`} {...editOnly(entry.monthly)} className="m-0 flex min-w-0 flex-col gap-1">
+              {amounts(entry).monthly !== undefined || (edit && entry.kind === "lease") ? (
+                <p {...(entry.kind === "lease" ? { "data-field": `options.${index}.monthly`, ...editOnly(entry.monthly) } : {})} className="m-0 flex min-w-0 flex-col gap-1">
                   <span className="font-(family-name:--font-display) text-[32px] font-semibold leading-none tabular-nums wrap-anywhere">
-                    {edit ? num(index, "monthly", "Monthly amount") : formatMoney(entry.monthly ?? 0, data.currency)}
+                    {edit && entry.kind === "lease" ? num(index, "monthly", "Monthly amount") : formatMoney(amounts(entry).monthly ?? 0, data.currency)}
                   </span>
                   <span className={`${labelClass} text-(--color-muted-foreground)`}>per month</span>
                 </p>
               ) : null}
               <dl className="m-0 flex flex-col gap-1 font-(family-name:--font-sans) text-[14px]">
-                {entry.upfront !== undefined || edit ? (
-                  <div data-field={`options.${index}.upfront`} {...editOnly(entry.upfront)} className="flex min-w-0 justify-between gap-3 border-t border-(--color-hairline) pt-2">
-                    <dt className="text-(--color-muted-foreground)">Upfront</dt>
+                {amounts(entry).upfront !== undefined || (edit && entry.kind !== "cash") ? (
+                  <div {...(entry.kind !== "cash" ? { "data-field": `options.${index}.upfront`, ...editOnly(entry.upfront) } : {})} className="flex min-w-0 justify-between gap-3 border-t border-(--color-hairline) pt-2">
+                    <dt className="text-(--color-muted-foreground)">{entry.kind === "cash" ? "Price" : "Upfront"}</dt>
                     <dd className="m-0 min-w-0 text-right tabular-nums wrap-anywhere">
-                      {edit ? num(index, "upfront", "Upfront amount") : formatMoney(entry.upfront ?? 0, data.currency)}
+                      {edit && entry.kind !== "cash" ? num(index, "upfront", "Upfront amount") : formatMoney(amounts(entry).upfront ?? 0, data.currency)}
                     </dd>
                   </div>
                 ) : null}

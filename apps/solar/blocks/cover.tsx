@@ -1,26 +1,21 @@
 import { defineBlock } from "@collarbone/skeleton/blocks"
 import { z } from "zod"
 
+import { systemKwOf } from "./derive"
 import { editOnly, formatDate, formatNumber, isoDate, labelClass } from "./fields"
-import { NumberInput } from "./parts"
 
 export default defineBlock({
   type: "cover",
   title: "Cover",
   agent: {
     whenToUse:
-      "The masthead of the proposal, exactly one, first: the homeowner, the address of the roof, the proposal date and the system size in kW (panels x panel watts / 1000).",
+      "The masthead of the proposal, exactly one, first: the homeowner, the address of the roof, the proposal date. The system size in kW is worked out from the roof layout and shown for you; never write it.",
     avoidWhen: "Any later section, or a second cover.",
   },
   schema: z.object({
     homeowner: z.string().min(1).max(120).describe("Who the proposal is for, for example 'Maria and Jan de Vries'."),
     address: z.string().min(1).max(200).describe("The address of the property with the roof."),
     date: isoDate.describe("The proposal date as YYYY-MM-DD."),
-    systemKw: z
-      .number()
-      .min(0.1)
-      .max(1000)
-      .describe("The system size in kW: panel count times panel watts divided by 1000, for example 8.4."),
     title: z.string().min(1).max(80).optional().describe("The document title; leave out for 'Solar proposal'."),
     installer: z.string().min(1).max(120).optional().describe("The installer's company name."),
   }),
@@ -29,23 +24,35 @@ export default defineBlock({
       homeowner: "Maria and Jan de Vries",
       address: "Zonnelaan 14, 3512 AB Utrecht",
       date: "2027-03-16",
-      systemKw: 8.4,
       installer: "Amberlight Solar",
     },
-    minimal: { homeowner: "J. Smith", address: "1 Oak Road", date: "2027-01-05", systemKw: 3 },
+    minimal: { homeowner: "J. Smith", address: "1 Oak Road", date: "2027-01-05" },
     extreme: {
       title: "A complete rooftop solar and battery proposal for the whole family estate",
       homeowner: "Dr. Maximiliaan-Alexander van der Westhuizen-Oosterhout en mevrouw Wilhelmina-Johanna",
       address:
         "Burgemeester-Rijnderslaan-Zuidwestelijke-Industriepark-Noord 1234-B, Unit 56, 1234 AB Wijk bij Duurstede, Nederland",
       date: "2027-12-31",
-      systemKw: 999.9,
       installer: "Zonnepanelen-Installatiebedrijf-Westhuizen-Oosterhout-en-Zonen B.V. Utrecht",
     },
   },
+  // The roof layout the system size is read from: the typical one, 20 panels of 420 W = 8.4 kW.
+  fixtureDoc: [
+    {
+      type: "roofLayout",
+      data: {
+        planes: [
+          { label: "South roof", panels: 12, columns: 4, orientation: "south", tilt: 35 },
+          { label: "Garage", panels: 8, columns: 4, orientation: "west", tilt: 20 },
+        ],
+        panelWatts: 420,
+      },
+    },
+  ],
   pdf: { keepTogether: true },
   skeleton: { minHeight: 240 },
-  Render({ data, edit }) {
+  Render({ data, edit, doc }) {
+    const systemKw = systemKwOf(doc)
     return (
       <header className="flex flex-col gap-6 border-b-2 border-(--color-accent) pb-8 pt-4">
         {data.installer || edit ? (
@@ -94,25 +101,14 @@ export default defineBlock({
               )}
             </dd>
           </div>
-          <div data-assemble="6" className="min-w-0">
-            <dt className={`${labelClass} text-(--color-muted-foreground)`}>System size</dt>
-            <dd className="m-0 mt-1 font-(family-name:--font-display) text-[30px] font-semibold leading-none tabular-nums text-(--color-accent-ink) wrap-anywhere">
-              {edit ? (
-                <>
-                  <NumberInput
-                    label="System size in kW"
-                    integer={false}
-                    value={data.systemKw}
-                    onValue={(value) => value !== undefined && value > 0 && edit.set({ systemKw: value })}
-                    className="w-[7ch] font-semibold"
-                  />{" "}
-                  kW
-                </>
-              ) : (
-                `${formatNumber(data.systemKw, Number.isInteger(data.systemKw) ? 0 : 1)} kW`
-              )}
-            </dd>
-          </div>
+          {systemKw !== undefined ? (
+            <div data-assemble="6" className="min-w-0">
+              <dt className={`${labelClass} text-(--color-muted-foreground)`}>System size</dt>
+              <dd className="m-0 mt-1 font-(family-name:--font-display) text-[30px] font-semibold leading-none tabular-nums text-(--color-accent-ink) wrap-anywhere">
+                {formatNumber(systemKw, Number.isInteger(systemKw) ? 0 : 1)} kW
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </header>
     )

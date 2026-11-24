@@ -1,47 +1,38 @@
 // The scripted demo (AGENT_MODEL=mock:solar-demo): runs the app with no API key.
 // Turn 1 writes a proposal for 16 panels; turn 2 answers "Make it 20 panels instead of 16." by updating the roof
 // layout, the cover, the equipment, the production, the payback and the financing so the numbers still agree.
-// Every figure comes from one function of the panel count, the way the agent's instructions ask.
+// The script writes only inputs: the planes, the watts, the yield per kW, the price per kWh and the cost. The system
+// size, the panel quantity, the months, the yearly saving, the cash price and the loan's monthly amount are computed
+// by the blocks from other blocks, so turn 2 changes the roof layout (and the price) and nothing else.
 import { defineMockScript, type MockContext, type MockStep, type MockTurn } from "@collarbone/skeleton/testing"
 
 const PANEL_WATTS = 420
 const KWH_PER_KW = 920
 const PRICE_PER_KWH = 0.28
-const SHARE = [2.5, 4.5, 8, 11, 13.5, 14, 14.5, 12.5, 9.5, 5.5, 2.8, 1.7] // percent of the year, Jan to Dec
 const PANEL_PRICE = 700
 const BASE_PRICE = 3600 // inverter, battery share and labour
 
-/** Everything the proposal shows, worked out once from the panel count. */
+/** The inputs the proposal is written from, for a panel count. */
 function system(panels: number) {
-  const kw = Math.round(((panels * PANEL_WATTS) / 1000) * 10) / 10
-  const yearly = Math.round(kw * KWH_PER_KW)
   const cost = BASE_PRICE + panels * PANEL_PRICE
   const west = 4
   const south = panels - west
-  const rate = 4.9 / 100 / 12
-  const months = 120
-  const loanMonthly = Math.round((cost * rate) / (1 - (1 + rate) ** -months))
   return {
     panels,
-    kw,
     cost,
-    saving: Math.round(yearly * PRICE_PER_KWH),
-    months: SHARE.map((share) => Math.round((yearly * share) / 100)),
     planes: [
       { label: "South roof", panels: south, columns: 4, orientation: "south", tilt: 35 },
       { label: "Garage", panels: west, columns: 2, orientation: "west", tilt: 20 },
     ],
-    loanMonthly,
     leaseMonthly: Math.round(cost * 0.0072),
   }
 }
 
-const cover = (s: ReturnType<typeof system>) => ({
+const cover = () => ({
   type: "cover",
   homeowner: "Maria and Jan de Vries",
   address: "Zonnelaan 14, 3512 AB Utrecht",
   date: "2027-03-16",
-  systemKw: s.kw,
   installer: "Amberline Solar",
 })
 const roof = (s: ReturnType<typeof system>) => ({
@@ -50,17 +41,17 @@ const roof = (s: ReturnType<typeof system>) => ({
   panelWatts: PANEL_WATTS,
   note: "The chimney shades the top left corner of the garage roof in winter; the panels keep clear of it.",
 })
-const equipment = (s: ReturnType<typeof system>) => ({
+const equipment = () => ({
   type: "equipment",
   items: [
-    { kind: "panel", model: "Aiko Neostar 2P 420 W", quantity: s.panels, warrantyYears: 25, spec: "420 W, 21.6 % efficient" },
+    { kind: "panel", model: "Aiko Neostar 2P 420 W", warrantyYears: 25, spec: "420 W, 21.6 % efficient" },
     { kind: "inverter", model: "SolarEdge SE6000H", quantity: 1, warrantyYears: 12 },
     { kind: "battery", model: "Tesla Powerwall 3", quantity: 1, warrantyYears: 10, spec: "13.5 kWh usable" },
   ],
 })
-const production = (s: ReturnType<typeof system>) => ({
+const production = () => ({
   type: "production",
-  months: s.months,
+  kwhPerKw: KWH_PER_KW,
   usageKwh: 6800,
   note: "Based on weather data for Utrecht.",
 })
@@ -68,16 +59,16 @@ const payback = (s: ReturnType<typeof system>) => ({
   type: "payback",
   currency: "EUR",
   cost: s.cost,
-  yearlySaving: s.saving,
+  pricePerKwh: PRICE_PER_KWH,
   priceRise: 3,
-  note: "Assumes € 0.28 per kWh.",
+  note: "Assumes the tariff stays at today's level, with a 3 % rise a year.",
 })
 const financing = (s: ReturnType<typeof system>) => ({
   type: "financing",
   currency: "EUR",
   options: [
-    { kind: "cash", upfront: s.cost, note: "You own the system from day one." },
-    { kind: "loan", upfront: 0, monthly: s.loanMonthly, termYears: 10, ratePercent: 4.9, note: "You own the system; the loan is paid off in 10 years." },
+    { kind: "cash", note: "You own the system from day one." },
+    { kind: "loan", upfront: 0, termYears: 10, ratePercent: 4.9, note: "You own the system; the loan is paid off in 10 years." },
     { kind: "lease", upfront: 500, monthly: s.leaseMonthly, termYears: 15 },
   ],
 })
@@ -98,14 +89,14 @@ const after = system(20)
 const build: MockTurn = [
   say("I'll draft the proposal for the De Vries family, starting with the cover and the roof."),
   write(
-    cover(before),
+    cover(),
     paragraph(
       "Dear Maria and Jan, thank you for inviting us to look at your roof. This proposal shows what we would install, what it would produce and what it would cost.",
     ),
     roof(before),
   ),
   say("Now the hardware and the yearly production."),
-  write(equipment(before), production(before)),
+  write(equipment(), production()),
   say("And the money: payback and ways to pay."),
   write(payback(before), financing(before)),
   say("Last, a closing paragraph with the next step."),
@@ -114,7 +105,7 @@ const build: MockTurn = [
       "If this looks right, the next step is a short visit to check the roof and the meter cupboard. Call me any time. Sanne, Amberline Solar",
     ),
   ),
-  say(`The draft is ready: ${before.panels} panels, ${before.kw} kW, € ${before.cost.toLocaleString("en-GB")}. Change anything you like.`),
+  say(`The draft is ready: ${before.panels} panels for € ${before.cost.toLocaleString("en-GB")}. Change anything you like.`),
 ]
 
 const byType = (ctx: MockContext, type: string): string => {
@@ -131,18 +122,12 @@ const update = (type: string, build: (s: ReturnType<typeof system>) => { type: s
 })
 
 const twentyPanels: MockTurn = [
-  say("20 panels instead of 16 changes the roof, the equipment, the production, the payback and the financing. Reading the document first."),
+  say("20 panels instead of 16 changes the roof layout and the price; the other blocks follow from them. Reading the document first."),
   { tool: "read_document", input: {}, chunkMs: WRITE_MS },
   update("roofLayout", roof),
-  update("cover", cover),
-  update("equipment", equipment),
-  say("Roof, cover and equipment are updated. Now the production and the money."),
-  update("production", production),
+  say("The roof layout is updated. Now the price."),
   update("payback", payback),
-  update("financing", financing),
-  say(
-    `Done: ${after.panels} panels, ${after.kw} kW, about ${Math.round(after.months.reduce((a, b) => a + b, 0)).toLocaleString("en-GB")} kWh a year, € ${after.cost.toLocaleString("en-GB")}.`,
-  ),
+  say(`Done: the roof layout now has ${after.panels} panels and the price is € ${after.cost.toLocaleString("en-GB")}.`),
 ]
 
 export default defineMockScript("solar-demo", [build, twentyPanels], {

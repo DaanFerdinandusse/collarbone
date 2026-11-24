@@ -1,6 +1,7 @@
 import { defineBlock } from "@collarbone/skeleton/blocks"
 import { z } from "zod"
 
+import { productionOf, yearlySavingOf } from "./derive"
 import { currencyCode, editOnly, formatMoney, formatNumber, labelClass, PAYBACK_YEARS, paybackModel } from "./fields"
 import { NumberInput } from "./parts"
 
@@ -40,18 +41,23 @@ export default defineBlock({
   title: "Payback",
   agent: {
     whenToUse:
-      "What the system costs, what it saves per year, and a curve that shows the year it has paid for itself (computed for you over 25 years). The cost is the price of the equipment in the equipment block; the yearly saving follows from the yearly production in the production block times the price per kWh.",
+      "What the system costs, what it saves per year, and a curve that shows the year it has paid for itself (computed for you over 25 years). The cost is the price of the equipment in the equipment block; the yearly saving is worked out for you from the production block's yearly total times the price per kWh you write; never write the saving or the production figures. The cost is the one number here that financing reads.",
     avoidWhen: "Ways to pay (use financing) or the monthly production (use production).",
   },
   schema: z.object({
     currency: currencyCode,
     cost: z.number().int().min(1).max(10000000).describe("The total cost of the system after any subsidy, in whole currency units."),
-    yearlySaving: z
+    pricePerKwh: z
       .number()
-      .int()
+      .min(0.01)
+      .max(10)
+      .describe("What one kWh of electricity costs the homeowner, in the document's currency, for example 0.28. The yearly saving is this times the yearly production."),
+    selfUsePercent: z
+      .number()
       .min(1)
-      .max(1000000)
-      .describe("What the system saves per year in the first year: yearly kWh produced times the price per kWh."),
+      .max(100)
+      .optional()
+      .describe("The share of the production the household uses itself, in percent; leave out when all of it counts."),
     priceRise: z
       .number()
       .min(0)
@@ -65,24 +71,41 @@ export default defineBlock({
     typical: {
       currency: "EUR",
       cost: 14800,
-      yearlySaving: 1750,
+      pricePerKwh: 0.31,
+      selfUsePercent: 60,
       priceRise: 3,
-      note: "Assumes 0.31 € per kWh and that you use 60 % of the production yourself.",
+      note: "Assumes the typical weekday use of a family of four.",
     },
-    minimal: { currency: "EUR", cost: 9000, yearlySaving: 900 },
+    minimal: { currency: "EUR", cost: 9000, pricePerKwh: 0.1 },
     extreme: {
       title: "How the whole investment pays for itself over the lifetime of the system",
       currency: "CHF",
       cost: 10000000,
-      yearlySaving: 1,
+      pricePerKwh: 0.01,
       priceRise: 20,
       note: "Averyveryverylongwordwithoutanyspacesthatmustwrapinsteadofoverflowingthecontainer, then a long sentence on every assumption behind the figures.",
     },
   },
+  // The blocks the saving is read from: the roof layout (20 panels of 420 W = 8.4 kW) and the production at 920 kWh per kW
+  // (7,728 kWh a year).
+  fixtureDoc: [
+    {
+      type: "roofLayout",
+      data: {
+        planes: [
+          { label: "South roof", panels: 12, columns: 4, orientation: "south", tilt: 35 },
+          { label: "Garage", panels: 8, columns: 4, orientation: "west", tilt: 20 },
+        ],
+        panelWatts: 420,
+      },
+    },
+    { type: "production", data: { kwhPerKw: 920 } },
+  ],
   pdf: { keepTogether: true },
   skeleton: { minHeight: 420 },
-  Render({ data, edit }) {
-    const model = paybackModel(data.cost, data.yearlySaving, data.priceRise)
+  Render({ data, edit, doc }) {
+    const yearlySaving = yearlySavingOf(doc, data.pricePerKwh, data.selfUsePercent)
+    const model = paybackModel(data.cost, yearlySaving, data.priceRise)
     const finalPosition = model.cumulative[PAYBACK_YEARS] ?? 0
     const year = model.years === null ? null : Math.max(1, Math.ceil(model.years))
 
@@ -111,11 +134,7 @@ export default defineBlock({
           <div className="min-w-0">
             <dt className={`${labelClass} text-(--color-muted-foreground)`}>Saving per year</dt>
             <dd className={`${figure} m-0 mt-2`}>
-              {edit ? (
-                <NumberInput label="Saving per year" value={data.yearlySaving} onValue={(v) => v !== undefined && v >= 1 && edit.set({ yearlySaving: Math.min(1000000, v) })} className="w-[9ch] font-semibold" />
-              ) : (
-                formatMoney(data.yearlySaving, data.currency)
-              )}
+              {formatMoney(yearlySaving, data.currency)}
             </dd>
           </div>
           <div className="min-w-0">
@@ -137,8 +156,28 @@ export default defineBlock({
             ? `The savings do not cover the cost within ${PAYBACK_YEARS} years.`
             : `The system has paid for itself after ${formatNumber(model.years, 1)} years. After ${PAYBACK_YEARS} years you are ${formatMoney(Math.round(finalPosition), data.currency)} ahead.`}
         </p>
+        <p data-assemble="5" className="m-0 font-(family-name:--font-sans) text-[14px] text-(--color-muted-foreground) wrap-anywhere">
+          {edit ? (
+            <>
+              Price per kWh:{" "}
+              <NumberInput label="Price per kWh" integer={false} value={data.pricePerKwh} onValue={(v) => v !== undefined && v >= 0.01 && edit.set({ pricePerKwh: Math.min(10, v) })} className="w-[7ch]" />
+              {" "}and share used at home:{" "}
+              <NumberInput label="Share used at home in percent" integer={false} value={data.selfUsePercent} onValue={(v) => edit.set({ selfUsePercent: v === undefined ? undefined : Math.min(100, Math.max(1, v)) })} className="w-[5ch]" />%
+            </>
+          ) : (
+            <>
+              <span data-field="pricePerKwh">
+                Based on {formatNumber(productionOf(doc).total)} kWh a year at {formatMoney(data.pricePerKwh, data.currency)} per kWh
+              </span>
+              {data.selfUsePercent !== undefined ? (
+                <span data-field="selfUsePercent">, {formatNumber(data.selfUsePercent, Number.isInteger(data.selfUsePercent) ? 0 : 1)}% used at home</span>
+              ) : null}
+              .
+            </>
+          )}
+        </p>
         {data.priceRise !== undefined || edit ? (
-          <p data-assemble="5" data-field="priceRise" {...editOnly(data.priceRise)} className="m-0 font-(family-name:--font-sans) text-[14px] text-(--color-muted-foreground) wrap-anywhere">
+          <p data-assemble="6" data-field="priceRise" {...editOnly(data.priceRise)} className="m-0 font-(family-name:--font-sans) text-[14px] text-(--color-muted-foreground) wrap-anywhere">
             {edit ? (
               <>
                 Electricity price rise per year:{" "}
@@ -150,7 +189,7 @@ export default defineBlock({
           </p>
         ) : null}
         {data.note || edit ? (
-          <p data-assemble="6" data-field="note" {...editOnly(data.note)} className="m-0 font-(family-name:--font-document) text-[17px] leading-[1.5] wrap-anywhere">
+          <p data-assemble="7" data-field="note" {...editOnly(data.note)} className="m-0 font-(family-name:--font-document) text-[17px] leading-[1.5] wrap-anywhere">
             {edit ? edit.text("note", { placeholder: "What the figures assume (optional)", multiline: true }) : data.note}
           </p>
         ) : null}

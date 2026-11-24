@@ -7,7 +7,7 @@
 
 ## Derived, not stored
 
-Panel total, rows per plane, yearly kWh total, payback year and 25-year gain are computed in `Render` from stored fields, so they cannot disagree with them.
+Everything that follows from another block is computed in `Render` through `apps/solar/blocks/derive.ts` and never stored: the system size (cover) and the panel quantity (equipment) from the roof layout; the months and yearly total (production) from the system size and `kwhPerKw`; the yearly saving (payback) from that total and `pricePerKwh`; the cash price and a loan's monthly amount (financing) from the payback cost. Each of these blocks has a `fixtureDoc`. Rows per plane, the payback year and the 25-year gain are computed from the block's own fields.
 Figures that appear in more than one block (panel count, kW, cost) are stored in each block and kept equal by the agent's instructions and the mock script.
 
 ## Drawing
