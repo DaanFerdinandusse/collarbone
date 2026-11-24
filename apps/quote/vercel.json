@@ -1,0 +1,33 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/chats/[chatId]/messages/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/chats/[chatId]/stop/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/chats/[chatId]/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/docs/[docId]/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/docs/[docId]/ops/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/files/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/files/[fileId]/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/workspaces/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/chats/[chatId]/stream/route.ts": {
+      "maxDuration": 300,
+      "supportsCancellation": true
+    }
+  }
+}

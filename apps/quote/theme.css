@@ -1,0 +1,29 @@
+/*
+ * Quote theme: document roles and fonts only (docs/architecture.md section 10). The layout imports it after
+ * the skeleton tokens. The --color-work-* tokens are never touched here.
+ *
+ * Fonts, loaded in app/layout.tsx with next/font as the skeleton's four faces:
+ *   --font-display-face   Fraunces, 500/600/700 (titles, figures)
+ *   --font-document-face  Source Serif 4, 400/500/600 (prose, descriptions)
+ *   --font-sans-face      Public Sans (figures, labels in tables)
+ *   --font-mono-face      IBM Plex Mono (small caps labels)
+ *
+ * The accent is slate green. Scoped to the document containers (.doc-scope in the editor, .cb-doc on the read
+ * and print pages); `:root` puts these rules above the skeleton's own rules whatever the stylesheet order.
+ */
+
+:root .doc-scope,
+:root .cb-doc {
+  --doc-p-size: 17px;
+  --doc-p-lh: 1.58;
+  --doc-h2-size: 25px;
+
+  --color-heading: var(--color-foreground);
+  --color-body: var(--color-foreground);
+
+  /* Slate green: the rule under the contractor's name, schedule bars, the deposit line. */
+  --doc-accent: oklch(0.52 0.05 165);
+  --doc-accent-ink: oklch(0.42 0.055 165);
+  --doc-wash: oklch(0.915 0.025 160);
+  --doc-band: oklch(0.36 0.045 165);
+}

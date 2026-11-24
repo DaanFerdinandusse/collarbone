@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest"
+
+import { cents, formatWeeks, lineTotal, percentOf, sum } from "./fields"
+
+describe("quote money arithmetic", () => {
+  it("rounds a line to whole cents", () => {
+    expect(lineTotal(3, 0.1)).toBe(0.3)
+    expect(lineTotal(2.5, 45.55)).toBe(113.88)
+    expect(lineTotal(0.333, 100)).toBe(33.3)
+  })
+
+  it("adds amounts without floating-point dust", () => {
+    expect(sum([0.1, 0.2])).toBe(0.3)
+    expect(sum([])).toBe(0)
+    expect(cents(1.005)).toBe(101)
+  })
+
+  it("takes a percentage in cents", () => {
+    expect(percentOf(1000, 21)).toBe(210)
+    expect(percentOf(33.33, 30)).toBe(10)
+    expect(percentOf(0, 21)).toBe(0)
+  })
+
+  it("names weeks", () => {
+    expect(formatWeeks(3, 1)).toBe("Week 3")
+    expect(formatWeeks(2, 3)).toBe("Weeks 2 to 4")
+  })
+})
