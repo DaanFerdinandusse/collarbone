@@ -14,7 +14,7 @@ export default defineBlock({
   title: "Totals",
   agent: {
     whenToUse:
-      "The money summary: subtotal, VAT, total and the deposit due on acceptance. The subtotal is added up from every lineItems block in the document, and the VAT, total and deposit are worked out for you, so you only give the currency, the VAT rate and the deposit percentage. Exactly one, after the schedule.",
+      "The money summary: subtotal, VAT, total and the deposit due on acceptance. The subtotal is added up from every lineItems and materialsTable block in the document, and the VAT, total and deposit are worked out for you, so you only give the currency, the VAT rate and the deposit percentage. Exactly one, after the schedule.",
     avoidWhen: "Priced rows (use lineItems) or payment terms and signature (use terms).",
   },
   schema: z.object({

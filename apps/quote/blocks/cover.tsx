@@ -12,25 +12,33 @@ export default defineBlock({
   title: "Cover",
   agent: {
     whenToUse:
-      "The masthead that opens the quote: project title, client, site address, quote number, issue date and the date the price is valid until. Exactly one, as the first block.",
+      "The masthead that opens the quote: project title and client, plus the site address, quote number, issue date and the date the price is valid until when they are known. Exactly one, as the first block; write it as soon as the project title and the client are known.",
     avoidWhen: "A heading inside the quote (use a heading) or the totals (use totals).",
   },
   schema: z
     .object({
       title: z.string().min(1).max(120).describe("The project, for example 'Bathroom refit, first floor'."),
       client: z.string().min(1).max(120).describe("The homeowner's name(s). Never invent one."),
-      siteAddress: z.string().min(1).max(200).describe("Where the work is done, on one line."),
+      siteAddress: z
+        .string()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe("Where the work is done, on one line. Leave out when not given."),
       quoteNumber: z
         .string()
         .min(1)
         .max(40)
-        .describe("The contractor's own number, for example Q-2026-0142. Never invent one."),
-      issueDate: isoDate,
-      validUntil: isoDate.describe("The last day the price holds, YYYY-MM-DD; not before the issue date."),
+        .optional()
+        .describe("The contractor's own number, for example Q-2026-0142. Leave out when not given; never invent one."),
+      issueDate: isoDate.optional().describe("The date the quote is issued, YYYY-MM-DD. Leave out when not given."),
+      validUntil: isoDate
+        .optional()
+        .describe("The last day the price holds, YYYY-MM-DD; not before the issue date. Leave out when not given."),
       contractor: z.string().min(1).max(120).optional().describe("The contractor's company name."),
       subtitle: z.string().min(1).max(240).optional().describe("One line on the job."),
     })
-    .refine((cover) => cover.validUntil >= cover.issueDate, {
+    .refine((cover) => !cover.issueDate || !cover.validUntil || cover.validUntil >= cover.issueDate, {
       message: "validUntil is before issueDate",
       path: ["validUntil"],
     }),
@@ -46,12 +54,8 @@ export default defineBlock({
       subtitle: "Strip out, re-plumb, tile and fit a new walk-in shower and vanity.",
     },
     minimal: {
-      title: "Loft hatch",
-      client: "J. Okafor",
-      siteAddress: "2 Elm Row",
-      quoteNumber: "17",
-      issueDate: "2026-03-02",
-      validUntil: "2026-03-02",
+      title: "Bathroom refit",
+      client: "Anna and Tom Whitfield",
     },
     extreme: {
       title:
@@ -70,16 +74,18 @@ export default defineBlock({
   pdf: { keepTogether: true },
   skeleton: { minHeight: 300 },
   Render({ data, edit }) {
-    const fact = (field: "client" | "siteAddress" | "quoteNumber", name: string, assemble: string) => (
-      <div data-field={field} data-assemble={assemble} className="flex min-w-0 flex-col gap-1">
+    const fact = (field: "client" | "siteAddress" | "quoteNumber", name: string, assemble: string) =>
+      data[field] || edit ? (
+      <div data-field={field} data-assemble={assemble} {...editOnly(data[field])} className="flex min-w-0 flex-col gap-1">
         <dt className={`${label} text-(--doc-graphite)`}>{name}</dt>
         <dd className="m-0 font-(family-name:--font-document) text-[18px] leading-[1.35] text-(--doc-ink) wrap-anywhere">
           {edit ? edit.text(field, { placeholder: name }) : data[field]}
         </dd>
       </div>
-    )
-    const date = (field: "issueDate" | "validUntil", name: string, assemble: string): ReactNode => (
-      <div data-field={field} data-assemble={assemble} className="flex min-w-0 flex-col gap-1">
+      ) : null
+    const date = (field: "issueDate" | "validUntil", name: string, assemble: string): ReactNode =>
+      data[field] || edit ? (
+      <div data-field={field} data-assemble={assemble} {...editOnly(data[field])} className="flex min-w-0 flex-col gap-1">
         <dt className={`${label} text-(--doc-graphite)`}>{name}</dt>
         <dd className="m-0 font-(family-name:--font-document) text-[18px] leading-[1.35] text-(--doc-ink) wrap-anywhere">
           {edit ? (
@@ -90,11 +96,11 @@ export default defineBlock({
               onChange={(value) => value && edit.set({ [field]: value })}
             />
           ) : (
-            formatDate(data[field])
+            data[field] && formatDate(data[field])
           )}
         </dd>
       </div>
-    )
+      ) : null
 
     return (
       <header className="flex flex-col">
