@@ -266,7 +266,7 @@ describe("size", () => {
     const receiveMs = performance.now() - t
     expect(client.local).toHaveLength(770)
 
-    // Wall-clock bounds, so they are wide: on a quiet machine these take about 10, 30 and 700 ms, and the
+    // Wall-clock bounds, so they are wide: measured alone these take about 1, 17 and 190 ms, and the
     // suite must not fail because forty test workers or a build run beside it. A quadratic regression still
     // overshoots them.
     expect(diffMs).toBeLessThan(1000)
