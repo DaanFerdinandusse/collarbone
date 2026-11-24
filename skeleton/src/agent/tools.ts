@@ -10,6 +10,8 @@
 
 import { jsonSchema, tool, type JSONSchema7, type Tool } from "ai"
 
+import { WRITE_BLOCKS_ACCEPTED } from "../blocks/limits"
+
 export const DOC_TOOL_NAMES = ["write_blocks", "update_block", "remove_block", "move_block", "read_document"] as const
 export type DocToolName = (typeof DOC_TOOL_NAMES)[number]
 export type DocToolSchemas = Record<DocToolName, JSONSchema7>
@@ -36,7 +38,7 @@ const ENVELOPES: Record<DocToolName, (value: Envelope) => string | null> = {
   write_blocks: (v) =>
     !isAnchor(v.after)
       ? "`after` must be a block id or null."
-      : !Array.isArray(v.blocks) || v.blocks.length < 1 || v.blocks.length > 4
+      : !Array.isArray(v.blocks) || v.blocks.length < 1 || v.blocks.length > WRITE_BLOCKS_ACCEPTED
         ? "`blocks` must hold 1 to 4 blocks."
         : v.blocks.every(isItem)
           ? null

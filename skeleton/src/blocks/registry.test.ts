@@ -66,7 +66,9 @@ describe("createRegistry", () => {
     expect(ok.blocks[0]).toEqual({ type: "stay", name: "A", nights: 1 })
     expect(write.safeParse({ after: null, blocks: [] }).success).toBe(false)
     expect(write.safeParse({ after: null, blocks: [{ type: "hotel" }] }).success).toBe(false)
-    expect(write.safeParse({ after: "a", blocks: Array(5).fill({ type: "divider" }) }).success).toBe(false)
+    // The agent is asked for 4 per call; a small overshoot is still taken, a large one is not.
+    expect(write.safeParse({ after: "a", blocks: Array(5).fill({ type: "divider" }) }).success).toBe(true)
+    expect(write.safeParse({ after: "a", blocks: Array(9).fill({ type: "divider" }) }).success).toBe(false)
     expect(registry.toolInputSchemas.update_block.safeParse({ id: "a", data: { type: "heading", text: "T", level: 1 } }).success).toBe(true)
 
     const item = { type: "stay", name: "A", nights: 1 }

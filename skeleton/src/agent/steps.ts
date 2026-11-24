@@ -13,6 +13,7 @@ import { FatalError, getWritable } from "workflow"
 
 import { changesSinceSeen, seeBlocks, seeDocument, seeResult, type SeenRevisions } from "../doc/seen"
 import type { Doc } from "../doc/types"
+import { WRITE_BLOCKS_ASKED } from "../blocks/limits"
 import { turnGuard, type TurnRef } from "../db/turn-guard"
 import {
   describeOutcome,
@@ -75,6 +76,9 @@ export async function loadTurnStep(chatId: string, turnId: string): Promise<Turn
     const schema: z.ZodType = app.registry.toolInputSchemas[name]
     schemas[name] = await asSchema(schema).jsonSchema
   }
+  // The model is asked for fewer blocks per call than a call may hold (blocks/limits.ts).
+  const written = schemas.write_blocks.properties?.blocks
+  if (typeof written === "object") written.maxItems = WRITE_BLOCKS_ASKED
   return {
     docId: doc.id,
     system: buildSystemPrompt({ ...app.agent, catalog: app.registry.catalog, doc }),

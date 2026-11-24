@@ -10,6 +10,7 @@ import type { DataValidation, DataValidator } from "../doc/types"
 import type { AnyBlockDefinition, BlockPdfOptions, BlockSchema } from "./define-block"
 import { previewData, type BlockPreview } from "./preview"
 import { TEXT_BLOCKS } from "./text-blocks"
+import { WRITE_BLOCKS_ACCEPTED } from "./limits"
 
 /** One registered block type, text or custom, in a uniform shape. */
 export interface BlockEntry {
@@ -139,7 +140,9 @@ export function createRegistry(blocks: readonly AnyBlockDefinition[]): Registry 
         // Declared before `blocks` on purpose: tool input streams in property order, and the
         // client needs the anchor to place ghosts from the first item on.
         after: anchor.describe("Id of the block to insert after; null inserts at the top."),
-        blocks: z.array(blockItemSchema).min(1).max(4),
+        // The agent is asked for WRITE_BLOCKS_ASKED blocks per call (the schema the model sees says
+        // so, see the agent's load step); a call that overshoots a little is still taken.
+        blocks: z.array(blockItemSchema).min(1).max(WRITE_BLOCKS_ACCEPTED),
       }),
       update_block: z.object({
         id: z.string().describe("Id of the block to change."),

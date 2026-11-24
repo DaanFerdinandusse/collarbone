@@ -19,6 +19,7 @@
     "test:blocks": "vitest run -c vitest.blocks.config.ts",
     "test:pdf": "vitest run -c vitest.pdf.config.ts",
     "test:e2e": "pnpm --filter travel test:e2e",
+    "test:live": "pnpm --filter @collarbone/skeleton exec tsx src/testing/live-probe.ts",
     "db:generate": "pnpm --filter @collarbone/skeleton db:generate",
     "db:migrate": "pnpm --filter @collarbone/skeleton db:migrate"
   },

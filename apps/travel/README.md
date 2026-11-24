@@ -17,7 +17,7 @@ The app is:
 | `blocks/photos.ts` | The photo library manifest: id, src, alt, tags, aspect |
 | `public/photos/` | Sixteen photos of Lisbon, Sintra, the Alentejo coast, Porto and the Douro valley |
 | `mock/travel-demo.ts` | The scripted demo (`AGENT_MODEL=mock:travel-demo`) |
-| `app/` | One-line re-exports of skeleton pages and routes |
+| `app/` | Thin route and page files that hand over to the skeleton |
 
 ## The blocks
 
