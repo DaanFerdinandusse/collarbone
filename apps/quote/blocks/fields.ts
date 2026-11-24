@@ -28,6 +28,21 @@ export const lineTotal = (quantity: number, unitPrice: number): number =>
 export const sum = (amounts: readonly number[]): number =>
   fromCents(amounts.reduce((total, amount) => total + cents(amount), 0))
 
+const lineItemRows = z.object({
+  rows: z.array(z.object({ quantity: z.number(), unitPrice: z.number() })),
+})
+
+/** The sum of every row of every lineItems block in the document, before VAT. Computed, never stored. */
+export function subtotalOf(blocks: readonly { type: string; data: unknown }[] | undefined): number {
+  const amounts = (blocks ?? [])
+    .filter((block) => block.type === "lineItems")
+    .flatMap((block) => {
+      const parsed = lineItemRows.safeParse(block.data)
+      return parsed.success ? parsed.data.rows.map((item) => lineTotal(item.quantity, item.unitPrice)) : []
+    })
+  return sum(amounts)
+}
+
 /** A percentage of an amount, rounded to cents. */
 export const percentOf = (amount: number, percent: number): number =>
   fromCents(roundHalfUp((cents(amount) * percent) / 100))

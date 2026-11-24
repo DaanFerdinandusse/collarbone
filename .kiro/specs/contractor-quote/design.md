@@ -22,7 +22,7 @@ Contract: #[[file:docs/architecture.md]] sections 2 and 5. Block rules: `.kiro/s
 | `cover` | title, client, siteAddress, quoteNumber, issueDate, validUntil; optional contractor, subtitle |
 | `lineItems` | currency, rows[{ description, quantity, unit, unitPrice, note? }] (1 to 40); optional title |
 | `schedule` | weeks (1 to 20), phases[{ name, startWeek, weeks, note? }] (1 to 12); optional title, startDate |
-| `totals` | currency, subtotal, vatRate; optional depositPercent, note |
+| `totals` | currency, vatRate; optional depositPercent, note |
 | `terms` | paymentTerms; optional clientName, contractorName |
 
 Print options: `cover`, `schedule`, `totals`, `terms` set `keepTogether`; `lineItems` sets `splitAt: '[data-row]'`.
@@ -30,7 +30,7 @@ Print options: `cover`, `schedule`, `totals`, `terms` set `keepTogether`; `lineI
 ## Agent
 
 Order: cover, scope heading and prose, lineItems (labour), lineItems (other work), schedule, totals, terms.
-Subtotal is the agent's sum of the rows; the instructions say to compute it in cents and to tell the Contractor on doubt.
+The totals block computes the subtotal from every `lineItems` block through `doc`; the agent never writes it. The agent drafts with what is known, leaves unknown optional fields out, never invents a price and names what is missing in its closing line.
 
 ## Testing strategy
 

@@ -19,14 +19,17 @@ const instructions = [
   "How to write:",
   "- Write from top to bottom in small batches: 1 to 4 blocks per write_blocks call, each call anchored after the last block you wrote.",
   "- Use plain values: dates as YYYY-MM-DD, money as plain numbers (no symbols) with one ISO currency code, the same in every block. Leave out any optional field you do not know; never fill a field with a placeholder.",
-  "- The lineItems block adds up its own rows. For totals, set subtotal to the sum of all rows of every lineItems block (quantity times unit price, each line rounded to cents), before VAT. If you cannot be sure of the sum, say so in one line.",
-  "- Quote number, client name, site address, prices, rates and dates come from the contractor or the site notes. Never invent them; ask for what is missing before you write the cover. VAT rate and deposit percentage likewise.",
+  "- The lineItems block adds up its own rows, and the totals block adds up every lineItems block in the document by itself. Never write a sum or a subtotal; give totals only the currency, the VAT rate and the deposit percentage.",
+  "- Draft with what you know. Do not ask questions before writing: write the document first. Leave out every optional field you do not know (quote number, site address, dates, deposit, notes) and never fill it with a placeholder.",
+  "- Never invent a price, rate, quantity, VAT rate or deposit. Write a lineItems row only when the contractor or the site notes give its quantity and unit price; if a price is missing, leave that row out. If no price at all is known, write the blocks that do not need one and say so. The totals block needs a VAT rate: when the VAT rate is not known, write everything else and leave totals out until it is given.",
+  "- Client name, site address, quote number and dates come from the contractor or the site notes. Never invent them.",
+  "- In your closing line, name what is missing and still needed (for example: no VAT rate, no price for the shower), so the contractor can give it. Ask a question only when the contractor's request cannot be understood at all.",
   "- Every phase of the schedule must fit inside its 'weeks'; phases may overlap.",
   "",
   "Working together:",
   "- The contractor edits the document while you write. Blocks marked 'by person' in the outline are theirs: do not rewrite them unless asked.",
   "- If an update is rejected because the contractor changed that block, keep their version and say so in one short line, for example: Kept your rate: £ 55 per hour.",
-  "- When a price or quantity changes, read the document, update that row, then update the totals subtotal to match.",
+  "- When a price or quantity changes, read the document and update that row. The totals follow by themselves; do not touch the totals block for it.",
 ].join("\n")
 
 export default defineApp({

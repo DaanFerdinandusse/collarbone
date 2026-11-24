@@ -61,10 +61,10 @@ exclusions, a closing note) uses the skeleton's text blocks.
 
 #### Acceptance Criteria
 
-1. THE `totals` block SHALL hold a currency, a subtotal (not negative), a VAT rate in percent (0 to 100) and optional deposit percent (1 to 100) and note.
-2. THE `totals` block SHALL show subtotal, VAT, total (subtotal plus VAT) and, when a deposit percent is set, the deposit due on acceptance (deposit percent of the total), each rounded to cents. It SHALL store only the inputs.
+1. THE `totals` block SHALL hold a currency, a VAT rate in percent (0 to 100) and optional deposit percent (1 to 100) and note.
+2. THE `totals` block SHALL show the subtotal (the sum of every row of every `lineItems` block in the document, computed in the render and never stored), VAT, total (subtotal plus VAT) and, when a deposit percent is set, the deposit due on acceptance (deposit percent of the total), each rounded to cents. It SHALL store only the inputs.
 3. THE `totals` block SHALL set `pdf.keepTogether`.
-4. THE Quote_Agent SHALL set the subtotal to the sum of the rows of every `lineItems` block it wrote, in cents, and SHALL tell the Contractor when it could not.
+4. THE Quote_Agent SHALL NOT write a subtotal; the `totals` block takes it from the rows, also after the Contractor edits a row.
 
 ### Requirement 5
 

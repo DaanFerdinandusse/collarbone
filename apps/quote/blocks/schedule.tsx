@@ -149,11 +149,12 @@ export default defineBlock({
               <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
                 <span className="min-w-0 font-(family-name:--font-document) text-[17px] leading-[1.3] text-(--doc-ink) wrap-anywhere">
                   {edit ? (
-                    <input
+                    <textarea
                       aria-label={`Name of phase ${index + 1}`}
                       defaultValue={item.name}
+                      rows={1}
                       onChange={(event) => event.currentTarget.value && setPhase(index, { name: event.currentTarget.value })}
-                      className={`${quietInput} w-full`}
+                      className={`${quietInput} block w-full resize-none [field-sizing:content]`}
                     />
                   ) : (
                     item.name

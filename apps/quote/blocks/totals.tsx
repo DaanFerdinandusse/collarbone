@@ -1,7 +1,7 @@
 import { defineBlock } from "@collarbone/skeleton/blocks"
 import { z } from "zod"
 
-import { currencyCode, formatMoney, percentOf, sum } from "./fields"
+import { currencyCode, formatMoney, percentOf, subtotalOf, sum } from "./fields"
 import { editOnly } from "./meta"
 
 const quietInput =
@@ -14,12 +14,11 @@ export default defineBlock({
   title: "Totals",
   agent: {
     whenToUse:
-      "The money summary: subtotal, VAT, total and the deposit due on acceptance. Set the subtotal to the sum of every lineItems block, in cents; VAT, total and deposit are worked out for you. Exactly one, after the schedule.",
+      "The money summary: subtotal, VAT, total and the deposit due on acceptance. The subtotal is added up from every lineItems block in the document, and the VAT, total and deposit are worked out for you, so you only give the currency, the VAT rate and the deposit percentage. Exactly one, after the schedule.",
     avoidWhen: "Priced rows (use lineItems) or payment terms and signature (use terms).",
   },
   schema: z.object({
     currency: currencyCode,
-    subtotal: z.number().min(0).max(100_000_000).describe("The sum of all line item totals, before VAT."),
     vatRate: z.number().min(0).max(100).describe("VAT as a percentage, for example 20. Use 0 when no VAT is charged."),
     depositPercent: z
       .number()
@@ -29,12 +28,34 @@ export default defineBlock({
       .describe("Percentage of the total due when the client accepts. Leave out when the contractor asked for none."),
     note: z.string().min(1).max(300).optional().describe("One short line, for example 'Prices exclude skip hire.'"),
   }),
+  // The line items the totals read in the contract tests: the typical Labour table (3406.25) and one very large row.
+  fixtureDoc: [
+    {
+      type: "lineItems",
+      data: {
+        title: "Labour",
+        currency: "GBP",
+        rows: [
+          { description: "Strip out existing bathroom and remove waste", quantity: 2, unit: "day", unitPrice: 320 },
+          { description: "Re-plumb supply and waste", quantity: 14, unit: "h", unitPrice: 55 },
+          { description: "Wall and floor tiling", quantity: 18.5, unit: "m²", unitPrice: 62.5 },
+          { description: "Fit walk-in shower, vanity and toilet", quantity: 1, unit: "item", unitPrice: 840 },
+        ],
+      },
+    },
+    {
+      type: "lineItems",
+      data: {
+        currency: "GBP",
+        rows: [{ description: "Structural steelwork", quantity: 99_999.5, unit: "item", unitPrice: 999_999.99 }],
+      },
+    },
+  ],
   fixtures: {
-    typical: { currency: "GBP", subtotal: 4960, vatRate: 20, depositPercent: 30, note: "Prices are fixed for the work listed." },
-    minimal: { currency: "EUR", subtotal: 180, vatRate: 0 },
+    typical: { currency: "GBP", vatRate: 20, depositPercent: 30, note: "Prices are fixed for the work listed." },
+    minimal: { currency: "EUR", vatRate: 0 },
     extreme: {
       currency: "CHF",
-      subtotal: 99_999_999.99,
       vatRate: 100,
       depositPercent: 100,
       note: "Supercalifragilisticexpialidocious-Supercalifragilisticexpialidocious-Supercalifragilisticexp prices exclude scaffolding hire, skip hire, planning fees, party wall surveys and any hidden services found once the floors come up.",
@@ -42,10 +63,11 @@ export default defineBlock({
   },
   pdf: { keepTogether: true },
   skeleton: { minHeight: 220 },
-  Render({ data, edit }) {
+  Render({ data, edit, doc }) {
     const money = (value: number) => formatMoney(value, data.currency)
-    const vat = percentOf(data.subtotal, data.vatRate)
-    const total = sum([data.subtotal, vat])
+    const subtotal = subtotalOf(doc?.blocks)
+    const vat = percentOf(subtotal, data.vatRate)
+    const total = sum([subtotal, vat])
     const deposit = data.depositPercent === undefined ? undefined : percentOf(total, data.depositPercent)
     const percentInput = (field: "vatRate" | "depositPercent", min: number, name: string, value: number | undefined) => (
       <input
@@ -68,21 +90,7 @@ export default defineBlock({
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-b border-(--doc-hairline) py-2.5">
             <dt className="m-0 font-(family-name:--font-sans) text-[14.5px] text-(--doc-graphite)">Subtotal</dt>
             <dd className={`${amount} m-0`}>
-              {edit ? (
-                <input
-                  aria-label="Subtotal"
-                  type="number"
-                  step="any"
-                  defaultValue={data.subtotal}
-                  onChange={(event) => {
-                    const next = event.currentTarget.valueAsNumber
-                    if (Number.isFinite(next) && next >= 0) edit.set({ subtotal: next })
-                  }}
-                  className={`${quietInput} w-[12ch] text-right`}
-                />
-              ) : (
-                money(data.subtotal)
-              )}
+              {money(subtotal)}
             </dd>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-b border-(--doc-hairline) py-2.5">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { cents, formatWeeks, lineTotal, percentOf, sum } from "./fields"
+import { cents, formatWeeks, lineTotal, percentOf, subtotalOf, sum } from "./fields"
 
 describe("quote money arithmetic", () => {
   it("rounds a line to whole cents", () => {
@@ -24,5 +24,25 @@ describe("quote money arithmetic", () => {
   it("names weeks", () => {
     expect(formatWeeks(3, 1)).toBe("Week 3")
     expect(formatWeeks(2, 3)).toBe("Weeks 2 to 4")
+  })
+})
+
+describe("subtotalOf", () => {
+  const table = (rows: { quantity: number; unitPrice: number }[]) => ({ type: "lineItems", data: { rows } })
+
+  it("adds the rows of every lineItems block and ignores other blocks", () => {
+    const blocks = [
+      table([{ quantity: 22, unitPrice: 62.5 }]),
+      { type: "paragraph", data: { text: [] } },
+      table([{ quantity: 14, unitPrice: 55 }, { quantity: 1, unitPrice: 840 }]),
+    ]
+    expect(subtotalOf(blocks)).toBe(2985)
+  })
+
+  it("follows an edited row and is zero without line items", () => {
+    expect(subtotalOf([table([{ quantity: 18.5, unitPrice: 62.5 }])])).toBe(1156.25)
+    expect(subtotalOf([table([{ quantity: 22, unitPrice: 62.5 }])])).toBe(1375)
+    expect(subtotalOf([])).toBe(0)
+    expect(subtotalOf(undefined)).toBe(0)
   })
 })

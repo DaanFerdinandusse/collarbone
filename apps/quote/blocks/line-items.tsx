@@ -86,7 +86,7 @@ export default defineBlock({
           </h3>
         ) : null}
 
-        <div data-assemble="2" className="flex flex-col border-t border-(--doc-ink)">
+        <div data-assemble="2" className="block border-t border-(--doc-ink)">
           <div data-row className={`${columns} break-inside-avoid border-b border-(--doc-line) py-2 ${label} text-(--doc-graphite)`}>
             <span className={`${description} min-w-0`}>Description</span>
             <span className="min-w-0 text-right wrap-anywhere">Qty</span>
@@ -207,7 +207,7 @@ export default defineBlock({
               onClick={() =>
                 edit.set({ rows: [...data.rows, { description: "New line", quantity: 1, unit: "item", unitPrice: 0 }] })
               }
-              className={`${label} self-start py-3 text-(--doc-accent-ink)`}
+              className={`${label} block py-3 text-(--doc-accent-ink)`}
             >
               + Add a line
             </button>
@@ -215,7 +215,7 @@ export default defineBlock({
 
           <div
             data-row
-            className="grid break-inside-avoid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-(--doc-ink) pt-4"
+            className="grid break-before-avoid break-inside-avoid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-(--doc-ink) pt-4"
           >
             <span className="font-(family-name:--font-display) text-[17px] font-semibold text-(--doc-ink) wrap-anywhere">
               Section total

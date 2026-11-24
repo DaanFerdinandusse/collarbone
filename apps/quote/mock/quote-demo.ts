@@ -71,7 +71,6 @@ export default defineMockScript("quote-demo", [
       {
         type: "totals",
         currency: "GBP",
-        subtotal: 3406.25,
         vatRate: 20,
         depositPercent: 30,
         note: "Prices are fixed for the work listed.",
