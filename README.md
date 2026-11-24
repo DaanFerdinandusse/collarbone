@@ -151,6 +151,7 @@ What an app still carries beyond config, theme and blocks, and why:
 | `pnpm test:pdf` | Random documents printed to PDF and read back with mupdf: no split card, no blank page, nothing outside the page | Chrome |
 | `pnpm test:e2e` | Playwright against the travel app with the scripted model: streaming, editing while the agent writes, conflicts, locks, reload, offline, closed tab, two tabs, stop, double submit, tool errors, replay, the PDF route | Chrome, port 3100 free |
 | `pnpm test:live` | A real model against a running app, over HTTP: write, revise, the person's edit reaches the agent, a reply that leaves the document alone, reload mid-stream, stop. Each run uses model quota | The app running with a provider configured (`--base <url>`, default port 3100) |
+| `pnpm test:smoke [app ...]` | Every app (or the named ones) in a real browser with its own scripted demo: the document streams in, no ghost is left, every block renders, the Mobile view does not scroll sideways, the PDF view and route work, the read page shows the document, no browser errors | Chrome; it starts each app itself on ports from 3610 |
 
 `APP=travel` limits `test:blocks` and `test:pdf` to one app. Every automated test uses the scripted model
 (`AGENT_MODEL=mock:<script>`), so none needs a key. The property tests carry

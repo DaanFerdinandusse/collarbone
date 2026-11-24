@@ -31,6 +31,8 @@ shape, not its blocks.
      Workflow world), `collarbone.config.ts` (name, tagline, a generic role, instructions and one starter, one block),
      `theme.css`, an example block `blocks/callout.tsx`, and the mock script `mock/<name>-demo.ts`.
    - It does not generate e2e tests, a README or unit tests.
+   - Smoke it: `pnpm test:smoke <name>` runs the demo in a real browser and checks the stream, every block, the Mobile
+     view (no sideways scroll, also in edit mode), the PDF and the read page. It must pass before you are done.
    - Run it: `AGENT_MODEL=mock:<name>-demo pnpm --filter <name> exec next dev -p 3200` (port 3100 is the travel e2e
      server's). The root `pnpm dev:travel` script is for the travel app only.
 3. **Leave the scaffold alone.** The route and page files stay as generated: API routes re-export one handler each

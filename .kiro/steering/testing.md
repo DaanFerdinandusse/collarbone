@@ -41,6 +41,7 @@ The tests are the template's memory of every failure. Treat them as part of the 
 | `pnpm test:pdf` | `skeleton/src/print/**/*.pdf.test.ts`, over the skeleton's sample blocks and every app | `vitest.pdf.config.ts` | `APP=<name>` one app (skips the samples); `PDF_SEED=<n>` replays; `PDF_RUNS=<n>` documents per property (at least 100); failing PDFs go to `test-results/pdf/` |
 | `pnpm test:e2e` | `apps/travel/e2e/*.spec.ts` only (`pnpm --filter travel test:e2e`) | `apps/travel/playwright.config.ts` | `E2E_REUSE=1` attaches to a server already on port 3100 and keeps its data |
 | `pnpm test:live` | `skeleton/src/testing/live-probe.ts`: six scenarios with a real model against an app that is already running with a provider (no mock) | none | `--base <url>` (default `http://localhost:3100`), `--only write,revise,person,question,reload,stop`; uses model quota, so run it on request only |
+| `pnpm test:smoke [app ...]` | `skeleton/src/testing/app-smoke.ts`: each app in a real browser with its `mock:<app>-demo` script (stream, ghosts gone, every block rendered, Mobile view not scrolling sideways, PDF view and route, read page, no browser errors) | none | starts each app itself on ports from 3610 with a fresh data folder; run it for a new or changed app: `pnpm test:smoke <app>` |
 
 - `test:blocks` and `test:pdf` share one Chrome (from `PDF_CHROME_PATH`, else the installed Google Chrome).
   `COLLARBONE_APP` is accepted as an alias of `APP`.

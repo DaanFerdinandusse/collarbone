@@ -34,6 +34,7 @@ reference.
    ```
    pnpm typecheck && pnpm lint && pnpm test
    APP=<name> pnpm test:blocks && APP=<name> pnpm test:pdf
+   pnpm test:smoke <name>     # the demo in a real browser: stream, every block, Mobile, PDF, read page
    AGENT_MODEL=mock:<name>-demo pnpm --filter <name> exec next dev -p 3200   # look at it; not port 3100
    git status skeleton/      # must print nothing
    ```
