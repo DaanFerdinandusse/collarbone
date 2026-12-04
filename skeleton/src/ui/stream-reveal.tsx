@@ -14,17 +14,17 @@ interface StreamRevealProps {
 
 /** Opens from zero height into its place instead of shoving what follows (tokens.css). */
 export function StreamReveal({ open, instant = false, delayed = false, gapRem, className, children }: StreamRevealProps) {
-  const style = gapRem ? ({ "--stream-reveal-gap": `-${gapRem}rem` } as CSSProperties) : undefined
+  const style = gapRem ? ({ "--cb-reveal-closed-margin": `-${gapRem}rem` } as CSSProperties) : undefined
   return (
     <div
-      className={className ? `stream-reveal ${className}` : "stream-reveal"}
+      className={className ? `cb-reveal ${className}` : "cb-reveal"}
       data-open={open ? "true" : "false"}
       data-instant={instant ? "" : undefined}
       data-delayed={delayed ? "" : undefined}
-      aria-hidden={open ? undefined : true}
+      inert={!open}
       style={style}
     >
-      <div>{children}</div>
+      {children}
     </div>
   )
 }

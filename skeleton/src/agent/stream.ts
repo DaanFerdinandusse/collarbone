@@ -88,45 +88,51 @@ export function createChatUIChunkTransform({
   messageId?: string
   metadata?: ChatMessageMetadata
   untilMarker?: string
-} = {}): TransformStream<ChatStreamPart, UIMessageChunk> {
+} = {}): ReadableWritablePair<UIMessageChunk, ChatStreamPart> {
   if (!Number.isSafeInteger(uiStartIndex) || uiStartIndex < 0) {
     throw new RangeError("uiStartIndex must be a non-negative safe integer")
   }
-  let index = 0
-  let ended = false
-  const enqueue = (controller: TransformStreamDefaultController<UIMessageChunk>, chunk: UIMessageChunk) => {
-    if (index++ >= uiStartIndex) controller.enqueue(chunk)
-  }
-  const finish = (controller: TransformStreamDefaultController<UIMessageChunk>) => {
-    if (ended) return
-    ended = true
-    enqueue(controller, { type: "finish-step" })
-    enqueue(controller, { type: "finish" })
-  }
+  const opening: UIMessageChunk = { type: "start" }
+  if (messageId) opening.messageId = messageId
+  if (metadata) opening.messageMetadata = metadata
 
-  return new TransformStream<ChatStreamPart, UIMessageChunk>({
-    start(controller) {
-      enqueue(controller, {
-        type: "start",
-        ...(messageId ? { messageId } : {}),
-        ...(metadata ? { messageMetadata: metadata } : {}),
-      })
-      enqueue(controller, { type: "start-step" })
+  // Keep the frame and the resume cursor independent. The cursor counts actual chunks,
+  // including the frame, and never counts a persistence marker.
+  const encoder = new TransformStream<ChatStreamPart, UIMessageChunk>({
+    start(output) {
+      output.enqueue(opening)
+      output.enqueue({ type: "start-step" })
     },
-    transform(part, controller) {
-      if (ended) return
-      if (untilMarker && part.type === "turn-marker" && part.id === untilMarker) {
-        finish(controller)
-        controller.terminate()
-        return
+    transform(part, output) {
+      switch (part.type) {
+        case "turn-marker":
+          if (untilMarker && part.id === untilMarker) {
+            output.enqueue({ type: "finish-step" })
+            output.enqueue({ type: "finish" })
+            output.terminate()
+          }
+          break
+        default: {
+          const chunk = chatPartToUIChunk(part)
+          if (chunk !== undefined) output.enqueue(chunk)
+        }
       }
-      const chunk = chatPartToUIChunk(part)
-      if (chunk) enqueue(controller, chunk)
     },
-    flush(controller) {
-      finish(controller)
+    flush(output) {
+      output.enqueue({ type: "finish-step" })
+      output.enqueue({ type: "finish" })
     },
   })
+  if (uiStartIndex === 0) return encoder
+
+  let remaining = uiStartIndex
+  const readable = encoder.readable.pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
+    transform(chunk, output) {
+      if (remaining > 0) remaining -= 1
+      else output.enqueue(chunk)
+    },
+  }))
+  return { readable, writable: encoder.writable }
 }
 
 /**

@@ -11,7 +11,7 @@
  *   scan:       data-agent-scan on a block the agent is reading
  */
 
-/* ---------- ghost: footprint, aura, bones, shimmer ---------- */
+/* ---------- ghost: footprint and draft sheet ---------- */
 
 :is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settled"]) {
   position: relative;
@@ -28,86 +28,35 @@
   isolation: isolate;
 }
 
-/* the aura: a warm wash with a slow sweep */
+/* Pending space reads as a draft sheet, with ruled lines and a margin guide. */
 :is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settled"])::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  border: 1px dashed var(--color-work-line);
   border-radius: var(--radius-md);
-  background:
-    linear-gradient(
-      102deg,
-      transparent 38%,
-      color-mix(in oklch, var(--color-work-highlight) 72%, transparent) 50%,
-      transparent 62%
-    ),
-    radial-gradient(
-      135% 120% at 22% 12%,
-      var(--color-work-highlight) 0%,
-      var(--color-work-wash) 58%,
-      color-mix(in oklch, var(--color-work-accent) 11%, var(--color-work-wash)) 100%
-    );
-  /* the sweep travels exactly one tile, so the loop has no seam */
-  background-size:
-    200% 100%,
-    100% 100%;
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 24%, transparent);
+  background: var(--color-work-wash);
 }
 
-/* the bones: faint ink shapes that say something is forming (a title bar and two lines) */
 :is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settled"])::before {
-  --ghost-bone: color-mix(in oklch, var(--color-work-accent-ink) 8%, transparent);
-  --ghost-bone-strong: color-mix(in oklch, var(--color-work-accent-ink) 12%, transparent);
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 32px 16px 10px;
   z-index: 2;
   pointer-events: none;
-  border-radius: var(--radius-md);
-  background-image:
-    linear-gradient(var(--ghost-bone-strong) 0 0),
-    linear-gradient(var(--ghost-bone) 0 0),
-    linear-gradient(var(--ghost-bone) 0 0);
-  background-repeat: no-repeat;
-  background-size:
-    min(44%, 260px) 13px,
-    min(72%, 460px) 8px,
-    min(56%, 340px) 8px;
-  background-position:
-    16px 38px,
-    16px 66px,
-    16px 84px;
-  filter: blur(0.45px);
-  opacity: 0.7;
+  border-inline-start: 2px solid var(--color-work-line);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 16px,
+    color-mix(in srgb, var(--color-work-line) 55%, transparent) 16px 17px
+  );
 }
 
-/* a short footprint (a line of prose) gets one centred bone */
 :is(.cb-ghost, [data-ghost-skeleton])[data-ghost-size="line"]:not([data-ghost="settled"])::before {
-  background-image: linear-gradient(var(--ghost-bone-strong) 0 0);
-  background-size: min(58%, 420px) 0.6em;
-  background-position: 12px 50%;
-}
-
-:is(.cb-ghost, [data-ghost-skeleton], .bn-block-outer[data-id^="ghost-"]):not([data-ghost="settling"]):not(
-    [data-ghost="settled"]
-  )::after {
-  /* linear on purpose: an eased infinite sweep stutters at the seam */
-  animation: cb-ghost-shimmer 1.4s linear infinite;
-}
-
-@keyframes cb-ghost-shimmer {
-  from {
-    background-position:
-      100% 0,
-      0 0;
-  }
-  to {
-    background-position:
-      -100% 0,
-      0 0;
-  }
+  inset-block: 4px;
+  background: none;
 }
 
 /* the entrance of a fresh ghost */
@@ -148,14 +97,9 @@
   min-height: 0;
 }
 
+[data-ghost="settling"]::before,
 [data-ghost="settling"]::after {
-  animation:
-    cb-ghost-shimmer 1.4s linear infinite,
-    cb-ghost-veil-out var(--duration-veil) var(--ease-out-quart) forwards;
-}
-
-[data-ghost="settling"]::before {
-  animation: cb-ghost-veil-out var(--duration-veil) var(--ease-out-quart) forwards;
+  animation: cb-draft-lift var(--duration-veil) ease-out both;
 }
 
 .cb-ghost[data-ghost="settling"] > *,
@@ -189,12 +133,10 @@
   animation-delay: 0.42s;
 }
 
-@keyframes cb-ghost-veil-out {
-  from {
-    opacity: 1;
-  }
+@keyframes cb-draft-lift {
   to {
     opacity: 0;
+    clip-path: inset(0 0 100% 0);
   }
 }
 
@@ -222,25 +164,18 @@
 
 [data-agent-active] {
   position: relative;
-  border-radius: var(--radius-md);
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 48%, transparent),
-    0 0 0 5px color-mix(in oklch, var(--color-work-accent) 8%, transparent);
-  animation: cb-agent-active-pulse 2s ease-in-out infinite;
+  background-color: color-mix(in srgb, var(--color-work-highlight) 48%, transparent);
 }
 
-@keyframes cb-agent-active-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 48%, transparent),
-      0 0 0 5px color-mix(in oklch, var(--color-work-accent) 8%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 62%, transparent),
-      0 0 0 6px color-mix(in oklch, var(--color-work-accent) 13%, transparent);
-  }
+[data-agent-active]::before {
+  content: "";
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: -8px;
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--color-work-accent);
+  pointer-events: none;
 }
 
 .cb-writing-chip {
@@ -272,39 +207,10 @@
   animation: cb-breathe 1.6s ease-in-out infinite;
 }
 
-/* an existing block the agent reads or moves: a terracotta wash sweep */
+/* A briefly scanned block gets a separate, lighter status mark. */
 [data-agent-scan] {
-  position: relative;
-}
-
-[data-agent-scan]::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  pointer-events: none;
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-work-accent-ink) 48%, transparent);
-  background:
-    linear-gradient(
-      100deg,
-      transparent 38%,
-      color-mix(in oklch, var(--color-work-accent) 18%, transparent) 50%,
-      transparent 62%
-    ),
-    linear-gradient(color-mix(in oklch, var(--color-work-accent) 6%, transparent) 0 0);
-  background-size:
-    200% 100%,
-    100% 100%;
-  animation: cb-agent-scan 1.4s linear infinite;
-}
-
-@keyframes cb-agent-scan {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
+  outline: 1px dashed var(--color-work-line);
+  outline-offset: 3px;
 }
 
 /* ---------- ghost ink: prose the agent is typing ---------- */
@@ -404,12 +310,6 @@
     opacity: 0;
   }
 
-  [data-agent-scan]::after {
-    animation: none;
-    background: color-mix(in oklch, var(--color-work-accent) 10%, transparent);
-  }
-
-  [data-agent-active],
   .cb-ghost-ink[data-idle] .cb-ghost-caret {
     animation: none;
   }

@@ -28,7 +28,7 @@ These apps have known failure cases. Each one happened in a real app and is now 
 ## What a person can do
 
 - Edit any block while the agent is still writing, except the one block the agent is writing right now
-  (shown with the active ring and an "Agent is writing" chip).
+  (shown with a colored margin marker and an "Agent is writing" chip).
 - Their edit always wins; the agent is told and says so ("Kept your price: € 520").
 - Reload mid-stream and get the same document.
 

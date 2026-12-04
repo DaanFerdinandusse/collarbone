@@ -66,13 +66,9 @@ export async function agentTurn({ chatId, turnId }: { chatId: string; turnId: st
     }
     const turn = { chatId, docId: input.docId, turnId }
 
-    const controller = new AbortController()
-    let stopped = false
-    const stop = stopHook.create({ token: stopTokenFor(turnId) })
-    void stop.then(() => {
-      stopped = true
-      controller.abort()
-    })
+    const cancellation = new AbortController()
+    const signal = cancellation.signal
+    void stopHook.create({ token: stopTokenFor(turnId) }).then(() => cancellation.abort())
 
     let seen: SeenRevisions = input.seen
     let noted: NotedRevisions = {}
@@ -111,7 +107,7 @@ export async function agentTurn({ chatId, turnId }: { chatId: string; turnId: st
         const result = await agent.stream({
           messages: input.messages,
           writable: getWritable<ChatStreamPart>(),
-          abortSignal: controller.signal,
+          abortSignal: signal,
           timeout: TIMEOUTS,
           sendFinish: false,
           preventClose: true,
@@ -120,7 +116,7 @@ export async function agentTurn({ chatId, turnId }: { chatId: string; turnId: st
         break
       } catch (error) {
         // An abort can reject the agent; anything else is a real failure.
-        if (stopped) break
+        if (signal.aborted) break
         // The model step runs once (maxRetries 0): a server restart or a function timeout in the
         // middle of it fails the step. Continue the loop from that step's prompt; its partial
         // output is dropped by the reset-step chunk the retried step writes first.
@@ -130,13 +126,13 @@ export async function agentTurn({ chatId, turnId }: { chatId: string; turnId: st
     }
 
     // Awaited after the abort settled, so the partial output is complete.
-    await persistTurnStep({ chatId, turnId, runId: workflowRunId, stopped })
-    if (streamError && !stopped) {
+    await persistTurnStep({ chatId, turnId, runId: workflowRunId, stopped: signal.aborted })
+    if (streamError && !signal.aborted) {
       await markFailedStep(chatId, turnId, streamError, false)
       outcome = { status: "failed", error: streamError }
     } else {
       await markIdleStep(chatId, turnId)
-      outcome = { status: stopped ? "stopped" : "completed" }
+      outcome = { status: signal.aborted ? "stopped" : "completed" }
     }
   } catch (error) {
     const message = errorText(error)

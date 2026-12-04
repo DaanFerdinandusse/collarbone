@@ -11,51 +11,44 @@
  */
 
 :root {
-  /* surfaces */
-  --color-background: oklch(0.94 0.02 76); /* paper */
-  --color-surface: oklch(0.929 0.021 75); /* panel, wells */
-  --color-surface-2: oklch(0.921 0.022 74); /* banding */
-  --color-card: oklch(0.974 0.014 80); /* vellum: composer, sheets; never pure white */
-  --color-secondary: oklch(0.929 0.021 75);
-  --color-muted: oklch(0.914 0.018 74); /* quiet hover fill */
+  /* Shell palette: ivory paper, dark cocoa ink and cedar controls. */
+  --color-background: #f3ece1;
+  --color-surface: #ede3d5;
+  --color-surface-2: #e8dccb;
+  --color-card: #fcf8f0;
+  --color-muted: #e9dece;
+  --color-secondary: var(--color-surface);
 
-  /* ink */
-  --color-foreground: oklch(0.255 0.018 48);
-  --color-muted-foreground: oklch(0.46 0.02 50); /* graphite */
-  --color-faint: oklch(0.6 0.018 54); /* large or decorative labels only */
-  --color-primary: oklch(0.255 0.018 48); /* the primary action is ink */
-  --color-primary-hover: oklch(0.205 0.018 48);
-  --color-primary-foreground: oklch(0.972 0.012 80);
+  --color-foreground: #332823;
+  --color-muted-foreground: #695b51;
+  --color-faint: #746458;
+  --color-primary: var(--color-foreground);
+  --color-primary-hover: #241a16;
+  --color-primary-foreground: #fcf7ed;
 
-  /* accent: the everyday working note */
-  --color-accent: oklch(0.635 0.125 44);
-  --color-accent-hover: oklch(0.575 0.125 44);
-  --color-accent-ink: oklch(0.505 0.13 41); /* terracotta as text on paper */
-  --color-accent-foreground: oklch(0.972 0.012 80);
-  --color-clay: oklch(0.55 0.135 40); /* the person's message block */
-  --color-clay-wash: oklch(0.905 0.05 54);
+  --color-accent: #a95239;
+  --color-accent-hover: #8d3e2a;
+  --color-accent-ink: #853b29;
+  --color-accent-foreground: var(--color-primary-foreground);
+  --color-clay: #9c4c36;
+  --color-clay-wash: #f0dbcd;
+  --color-brand: #672e32;
+  --color-brand-soft: #ecd6d6;
+  --color-gold: #96713b;
+  --color-border: #cabbab;
+  --color-hairline: #ded0c1;
 
-  /* signature and decorative */
-  --color-brand: oklch(0.4 0.135 27);
-  --color-brand-soft: oklch(0.905 0.038 28);
-  --color-gold: oklch(0.66 0.085 78);
+  --color-destructive: #a23a40;
+  --color-destructive-foreground: var(--color-primary-foreground);
 
-  /* lines */
-  --color-border: oklch(0.852 0.02 70);
-  --color-hairline: oklch(0.898 0.016 72);
-
-  /* status */
-  --color-destructive: oklch(0.52 0.2 22);
-  --color-destructive-foreground: oklch(0.972 0.012 80);
-
-  /* agent-work chrome: fixed, never overridden by an app theme */
-  --color-work-accent: oklch(0.635 0.125 44);
-  --color-work-accent-ink: oklch(0.505 0.13 41);
-  --color-work-wash: oklch(0.905 0.05 54);
-  --color-work-highlight: oklch(0.958 0.026 70);
-  --color-work-ink: oklch(0.255 0.018 48);
-  --color-work-graphite: oklch(0.46 0.02 50);
-  --color-work-line: oklch(0.852 0.02 70);
+  /* Activity indicators carry the same sienna through every document theme. */
+  --color-work-accent: #a15936;
+  --color-work-accent-ink: #793f27;
+  --color-work-wash: #f0dfc9;
+  --color-work-highlight: #fbefd9;
+  --color-work-ink: #3e2c22;
+  --color-work-graphite: #6a5648;
+  --color-work-line: #cbb49d;
 
   /* type */
   --font-display: var(--font-display-face, Georgia), Georgia, "Times New Roman", serif;
@@ -201,58 +194,36 @@
   animation: settle 0.22s var(--ease-out-quart) both;
 }
 
-/*
- * StreamReveal: the "nothing jumps" primitive. A streamed element opens from zero height into its
- * place (grid rows 0fr -> 1fr) instead of shoving what follows. --stream-reveal-gap compensates the
- * parent's flex gap while closed, so a closed reveal leaves no hole.
- */
-@property --stream-reveal-gap {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-.stream-reveal {
-  display: grid;
-  grid-template-rows: 1fr;
+/* Intrinsic sizing lets streamed content grow as its text or controls change. */
+.cb-reveal {
+  interpolate-size: allow-keywords;
+  block-size: auto;
   opacity: 1;
-  margin-bottom: 0;
   transition:
-    grid-template-rows var(--duration-reveal) var(--ease-out-quart),
-    opacity 0.2s var(--ease-out-quart),
-    margin-bottom var(--duration-reveal) var(--ease-out-quart),
-    visibility 0s linear 0s;
+    block-size var(--duration-reveal) ease,
+    margin-block-end var(--duration-reveal) ease,
+    opacity var(--duration-ui) ease,
+    overflow var(--duration-reveal) allow-discrete;
 }
 
-.stream-reveal > * {
-  min-height: 0;
-  overflow: clip;
-  overflow-clip-margin: 6px;
-}
-
-.stream-reveal[data-open="false"] {
-  grid-template-rows: 0fr;
+.cb-reveal[data-open="false"] {
+  block-size: 0;
+  margin-block-end: var(--cb-reveal-closed-margin, 0px);
   opacity: 0;
-  visibility: hidden;
-  margin-bottom: var(--stream-reveal-gap, 0px);
-  transition:
-    grid-template-rows var(--duration-reveal) var(--ease-out-quart),
-    opacity 0.2s var(--ease-out-quart),
-    margin-bottom var(--duration-reveal) var(--ease-out-quart),
-    visibility 0s linear var(--duration-reveal);
+  overflow: clip;
 }
 
 @starting-style {
-  .stream-reveal[data-open="true"]:not([data-instant]) {
-    grid-template-rows: 0fr;
+  .cb-reveal[data-open="true"]:not([data-instant]) {
+    block-size: 0;
+    margin-block-end: var(--cb-reveal-closed-margin, 0px);
     opacity: 0;
-    margin-bottom: var(--stream-reveal-gap, 0px);
+    overflow: clip;
   }
 }
 
-/* Delayed reveal: a gap shorter than the delay never flashes the element. */
-.stream-reveal[data-delayed][data-open="true"] {
-  transition-delay: 0.15s;
+.cb-reveal[data-open="true"][data-delayed] {
+  transition-delay: 150ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

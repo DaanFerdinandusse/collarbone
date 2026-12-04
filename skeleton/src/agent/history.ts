@@ -25,19 +25,14 @@ export function estimateTokens(value: unknown): number {
 
 type ToolMessage = Extract<ModelMessage, { role: "tool" }>
 
-function stubbedTool(message: ToolMessage): ToolMessage {
-  return {
-    ...message,
-    content: message.content.map((part) =>
-      part.type === "tool-result" ? { ...part, output: { type: "text" as const, value: OMITTED_OUTPUT_NOTE } } : part,
-    ),
-  }
-}
-
-function isStubbed(message: ToolMessage): boolean {
-  return message.content.every(
-    (part) => part.type !== "tool-result" || (part.output.type === "text" && part.output.value === OMITTED_OUTPUT_NOTE),
-  )
+function shortenToolResult(message: ToolMessage): ToolMessage {
+  const content = message.content.map((part) => {
+    if (part.type !== "tool-result") return part
+    const output = part.output
+    if (output.type === "text" && output.value === OMITTED_OUTPUT_NOTE) return part
+    return { ...part, output: { type: "text" as const, value: OMITTED_OUTPUT_NOTE } }
+  })
+  return content.some((part, index) => part !== message.content[index]) ? { ...message, content } : message
 }
 
 export function budgetHistory(messages: ModelMessage[], maxTokens = HISTORY_TOKEN_BUDGET): ModelMessage[] {
@@ -48,8 +43,9 @@ export function budgetHistory(messages: ModelMessage[], maxTokens = HISTORY_TOKE
   const out = [...messages]
   for (let i = 0; i < out.length && total > maxTokens; i++) {
     const message = out[i]
-    if (message.role !== "tool" || isStubbed(message)) continue
-    const stub = stubbedTool(message)
+    if (message.role !== "tool") continue
+    const stub = shortenToolResult(message)
+    if (stub === message) continue
     const size = estimateTokens(stub)
     total -= sizes[i] - size
     sizes[i] = size

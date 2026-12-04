@@ -22,19 +22,32 @@ export function runIdFromReconnectApi(api: string, chatId: string): string | und
  * finish, because the transport throws on an empty body. The session re-reads the chat afterwards.
  */
 export function sessionFetch(onRun: (runId: string | undefined) => void, base: typeof fetch = fetch): typeof fetch {
+  const bindPrompt = (response: Response) => {
+    const id = response.headers.get("x-workflow-run-id")
+    onRun(id && id !== "none" ? id : undefined)
+  }
   return async (input, init) => {
     const response = await base(input, init)
-    if ((init?.method ?? "GET") === "POST" && response.ok) {
-      const runId = response.headers.get("x-workflow-run-id") ?? undefined
-      onRun(runId && runId !== "none" ? runId : undefined)
+    switch (response.status) {
+      case 205:
+        if (init?.method === "POST") bindPrompt(response)
+        onRun(undefined)
+        return finishedResponse()
+      case 204:
+        // A successful POST used to update the binding before converting its empty body.
+        if (init?.method === "POST") bindPrompt(response)
+        return finishedResponse()
+      default:
+        if (init?.method === "POST" && response.ok) bindPrompt(response)
+        return response
     }
-    if (response.status !== 204 && response.status !== 205) return response
-    if (response.status === 205) onRun(undefined)
-    return new Response('data: {"type":"finish"}\n\n', {
-      status: 200,
-      headers: { "content-type": "text/event-stream", "x-workflow-run-id": "idle" },
-    })
   }
+}
+
+function finishedResponse(): Response {
+  const headers = new Headers({ "content-type": "text/event-stream" })
+  headers.set("x-workflow-run-id", "idle")
+  return new Response(`data: ${JSON.stringify({ type: "finish" })}\n\n`, { headers })
 }
 
 export interface ChatTransportHandle {

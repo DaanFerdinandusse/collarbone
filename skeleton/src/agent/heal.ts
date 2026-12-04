@@ -110,16 +110,13 @@ type StreamedMessage = { kind: "message"; message: UIMessage } | { kind: "empty"
 
 async function readStreamedMessage(runId: string, turnId: string, stopped: boolean): Promise<StreamedMessage> {
   try {
-    // A cancelled run may never close its stream; stop reading when it goes quiet.
-    const streamed = await readTurnMessage({ runId, turnId, idleMs: 2_000 })
-    if (!streamed) return { kind: "empty" }
-    const message = finalizeTurnMessage(streamed, {
-      turnId,
-      kind: "turn",
-      createdAt: new Date().toISOString(),
-      ...(stopped ? { stopped: true } : {}),
-    })
-    return hasContent(message) ? { kind: "message", message } : { kind: "empty" }
+    const received = await readTurnMessage({ runId, turnId, idleMs: 2_000 })
+    if (received) {
+      const metadata = { turnId, kind: "turn" as const, createdAt: new Date().toISOString() }
+      const reply = finalizeTurnMessage(received, stopped ? { ...metadata, stopped } : metadata)
+      if (hasContent(reply)) return { kind: "message", message: reply }
+    }
+    return { kind: "empty" }
   } catch (error) {
     console.error(`[chat] could not read turn ${turnId} from run ${runId}`, error)
     return { kind: "error" }

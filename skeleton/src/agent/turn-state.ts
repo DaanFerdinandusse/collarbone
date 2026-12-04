@@ -3,8 +3,6 @@
 
 import { RunExpiredError, WorkflowRunNotFoundError } from "workflow/errors"
 
-const TERMINAL = new Set(["completed", "failed", "cancelled"])
-
 /**
  * What a run status read means for the turn lock:
  *   terminal: the run is confirmed over; reconcile and release.
@@ -19,17 +17,22 @@ export type RunState =
   | { kind: "unknown"; error: unknown }
 
 export function runStateFromStatus(status: string): RunState {
-  if (TERMINAL.has(status)) return { kind: "terminal", status: status as "completed" | "failed" | "cancelled" }
-  return { kind: "live", status }
+  switch (status) {
+    case "completed":
+    case "failed":
+    case "cancelled":
+      return { status, kind: "terminal" }
+    default:
+      return { status, kind: "live" }
+  }
 }
 
 export function runStateFromError(error: unknown): RunState {
-  if (WorkflowRunNotFoundError.is(error)) return { kind: "missing" }
   if (RunExpiredError.is(error)) {
-    const status = error.runStatus
-    return status && TERMINAL.has(status) ? runStateFromStatus(status) : { kind: "missing" }
+    const status = runStateFromStatus(error.runStatus ?? "")
+    return status.kind === "terminal" ? status : { kind: "missing" }
   }
-  return { kind: "unknown", error }
+  return WorkflowRunNotFoundError.is(error) ? { kind: "missing" } : { kind: "unknown", error }
 }
 
 export async function readRunState(read: () => Promise<string>): Promise<RunState> {

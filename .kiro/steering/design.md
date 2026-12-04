@@ -9,7 +9,7 @@ the document is the centrepiece, and the agent's visible craft is the show.
 
 ## Tokens
 
-- All tokens live in `skeleton/src/ui/tokens.css`: warm paper, ink, one terracotta accent. Light only.
+- All tokens live in `skeleton/src/ui/tokens.css`: ivory paper, cocoa ink, and cedar accents. Light only.
 - An app theme (`apps/<app>/theme.css`) overrides **document roles and fonts only**.
 - Agent-work colours `--color-work-*` are fixed and **never themed**, so "the agent is working" looks the same
   in every app.
@@ -27,10 +27,9 @@ reflows the page. Audit: trigger the surface and watch one fixed point; if anyth
 
 ## Streaming look
 
-- A ghost (block still streaming) shows the block's reserved footprint (`skeleton.minHeight`) with the work
-  wash, faint bones and a linear 1.4 s shimmer; the real block replaces it in place with a crossfade and fields
-  assembling in `data-assemble` order.
-- The block the agent is writing wears the active ring and a small "Agent is writing" chip, and is not editable.
+- A ghost (block still streaming) shows the block's reserved footprint (`skeleton.minHeight`) as a ruled draft
+  sheet. The sheet clears as the finished block appears, with fields revealed in `data-assemble` order.
+- The block the agent is writing wears a colored margin marker and a small "Agent is writing" chip, and is not editable.
   Every other block stays editable.
 - Motion is state, not choreography: ease-out-quart, 150 to 220 ms for UI, 260 ms for reveals, 550 ms veil-out.
   Everything honours `prefers-reduced-motion`.
@@ -46,7 +45,7 @@ reflows the page. Audit: trigger the surface and watch one fixed point; if anyth
 
 ## Banned
 
-Grey-on-grey; SaaS blue; gradients (except the fixed work shimmer); glass; glow; heavy shadows; nested cards;
+Grey-on-grey; SaaS blue; decorative gradients; glass; glow; heavy shadows; nested cards;
 spinners where a reveal is possible; a skeleton that does not match the final size; raw JSON on screen;
 walls of agent prose; symmetric chat bubbles; candy (stickers, badges, confetti); emoji as icons; jumpy
 layout; CSS `color-mix` on user-chosen brand colours.

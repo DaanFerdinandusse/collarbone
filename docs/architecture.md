@@ -217,7 +217,7 @@ The runtime tracks the revisions the agent has seen (from tool results and `read
 
 - The editor stays editable during a turn. **Locked** = ghosts, and an existing block from the moment an
   `update_block`/`remove_block` call names it until that call's result. A locked block rejects user input
-  (transaction filter) and renders without `edit`. It shows the active ring and a small "Agent is writing" chip.
+  (transaction filter) and renders without `edit`. It shows a colored margin marker and a small "Agent is writing" chip.
 - **Human edits** are captured as ops by diffing the editor against a baseline (BlockNote default-filled props are
   normalised before comparing). They are debounced (400 ms), flushed on blur, on visibility change and before a
   turn starts, and posted to `POST /api/docs/[docId]/ops`. Programmatic editor writes are wrapped in a flag and
@@ -264,7 +264,7 @@ block sits on one PDF page in a document of random length.
 ## 10. Design
 
 Tokens, layout and motion live in `skeleton/src/ui/tokens.css`
-(warm paper, ink, one terracotta accent; light only). Agent-work colours (`--color-work-*`) are fixed and never
+(ivory paper, cocoa ink, and cedar accents; light only). Agent-work colours (`--color-work-*`) are fixed and never
 themed, so "the agent is working" looks the same in every app. An app theme overrides document roles and fonts
 only. Law: the **settled layout rule**: nothing jumps; streamed elements reserve their space and reveal in place.
 Banned: grey-on-grey, SaaS blue, gradients, glass, glow, heavy shadows, nested cards, spinners where a reveal is

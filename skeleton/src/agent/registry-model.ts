@@ -31,10 +31,15 @@ export class RegistryModel implements LanguageModelV4 {
   readonly supportedUrls: Record<string, RegExp[]> = { "*": [/^collarbone-file:/] }
 
   constructor(readonly ref: string) {
-    const mock = ref.startsWith("mock:")
-    const [provider, ...rest] = ref.split("/")
-    this.provider = mock ? "collarbone.mock" : `${provider}.${provider === "anthropic" ? "messages" : "responses"}`
-    this.modelId = mock ? ref.slice("mock:".length) : rest.join("/")
+    if (ref.startsWith("mock:")) {
+      this.modelId = ref.slice("mock:".length)
+      this.provider = "collarbone.mock"
+    } else {
+      const separator = ref.indexOf("/")
+      const family = separator === -1 ? ref : ref.slice(0, separator)
+      this.modelId = separator === -1 ? "" : ref.slice(separator + 1)
+      this.provider = [family, family === "anthropic" ? "messages" : "responses"].join(".")
+    }
   }
 
   static [WORKFLOW_SERIALIZE](instance: RegistryModel): { ref: string } {
@@ -45,12 +50,19 @@ export class RegistryModel implements LanguageModelV4 {
     return new RegistryModel(data.ref)
   }
 
+  private async prepare(options: LanguageModelV4CallOptions) {
+    const providerModel = installedRuntime().languageModel(this.ref)
+    return { providerModel, providerOptions: await withFileBytes(options) }
+  }
+
   async doGenerate(options: LanguageModelV4CallOptions): Promise<LanguageModelV4GenerateResult> {
-    return installedRuntime().languageModel(this.ref).doGenerate(await withFileBytes(options))
+    const { providerModel, providerOptions } = await this.prepare(options)
+    return providerModel.doGenerate(providerOptions)
   }
 
   async doStream(options: LanguageModelV4CallOptions): Promise<LanguageModelV4StreamResult> {
-    return installedRuntime().languageModel(this.ref).doStream(await withFileBytes(options))
+    const { providerModel, providerOptions } = await this.prepare(options)
+    return providerModel.doStream(providerOptions)
   }
 }
 

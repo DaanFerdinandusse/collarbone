@@ -84,6 +84,6 @@ Criteria 4 and 5 come from a second real failure, seen with a real model: the pe
 
 #### Acceptance Criteria
 
-1. WHILE a Block is a Locked_Block, THE Editor_Bridge SHALL reject user input to that Block and render it without `edit`, with the active ring and an "Agent is writing" chip.
+1. WHILE a Block is a Locked_Block, THE Editor_Bridge SHALL reject user input to that Block and render it without `edit`, with a colored margin marker and an "Agent is writing" chip.
 2. WHILE a turn runs, THE Editor_Bridge SHALL keep every Block that is not a Locked_Block editable.
 3. WHEN the tool call that locked a Block returns a result or an error, or the stream ends, THE Editor_Bridge SHALL unlock that Block.

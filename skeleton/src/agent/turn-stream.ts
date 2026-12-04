@@ -5,10 +5,10 @@ import { readUIMessageStream, type UIMessage, type UIMessageChunk } from "ai"
 import { getRun } from "workflow/api"
 
 import { assistantMessageIdFor, createChatUIChunkTransform, type ChatMessageMetadata, type ChatStreamPart } from "./stream"
+import { runStateFromStatus } from "./turn-state"
 
 const RUN_POLL_MS = 3_000
 const RUN_END_GRACE_MS = 1_500
-const TERMINAL = new Set(["completed", "failed", "cancelled"])
 
 const turnMetadata = (turnId: string): ChatMessageMetadata => ({ turnId, kind: "turn" })
 
@@ -22,7 +22,9 @@ export function turnUIStream({
   turnId: string
   uiStartIndex?: number
 }): ReadableStream<UIMessageChunk> {
-  return endWhenRunEnds(runId, getRun(runId).getReadable<ChatStreamPart>({ startIndex: 0 })).pipeThrough(
+  const run = getRun(runId)
+  const parts = readRunParts(run.getReadable<ChatStreamPart>({ startIndex: 0 }), { run })
+  return parts.pipeThrough(
     createChatUIChunkTransform({ uiStartIndex, messageId: assistantMessageIdFor(turnId), metadata: turnMetadata(turnId) }),
   )
 }
@@ -44,7 +46,7 @@ export async function readTurnMessage({
   idleMs?: number
 }): Promise<UIMessage | undefined> {
   let source: ReadableStream<ChatStreamPart> = getRun(runId).getReadable<ChatStreamPart>({ startIndex: 0 })
-  if (idleMs) source = source.pipeThrough(closeWhenIdle<ChatStreamPart>(idleMs))
+  if (idleMs) source = readRunParts(source, { idleMs })
   const stream = source.pipeThrough(
     createChatUIChunkTransform({ messageId: assistantMessageIdFor(turnId), metadata: turnMetadata(turnId), untilMarker }),
   )
@@ -53,66 +55,78 @@ export async function readTurnMessage({
   return last
 }
 
-/**
- * A run that dies outside the workflow's own try/finally (cancelled, crashed) never closes its
- * stream, and a listener would hang. This polls the run status and ends the stream shortly after
- * the run is terminal. Cancelling it (the client went away) stops the polling and the source read.
- */
-function endWhenRunEnds<T>(runId: string, source: ReadableStream<T>): ReadableStream<T> {
-  const reader = source.getReader()
-  let poll: ReturnType<typeof setInterval> | undefined
-  let closed = false
-  const finish = (controller: ReadableStreamDefaultController<T>) => {
-    if (closed) return
-    closed = true
-    clearInterval(poll)
-    void reader.cancel().catch(() => {})
-    try {
-      controller.close()
-    } catch {
-      // Already closed.
-    }
+type ReadLimit = { run: ReturnType<typeof getRun> } | { idleMs: number }
+
+/** Owns the source reader and its deadline so EOF, timeout and disconnect all release resources. */
+function readRunParts(
+  source: ReadableStream<ChatStreamPart>,
+  limit: ReadLimit,
+): ReadableStream<ChatStreamPart> {
+  const input = source.getReader()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let finished = false
+
+  const cleanup = () => {
+    finished = true
+    clearTimeout(timer)
   }
-  return new ReadableStream<T>({
-    start(controller) {
-      poll = setInterval(() => {
-        void getRun(runId)
-          .status.then((status) => {
-            if (closed || !TERMINAL.has(status)) return
-            clearInterval(poll)
-            setTimeout(() => finish(controller), RUN_END_GRACE_MS)
-          })
-          .catch(() => {})
-      }, RUN_POLL_MS)
+  const cancelInput = async () => {
+    const cancellation = input.cancel()
+    input.releaseLock()
+    await cancellation.catch(() => undefined)
+  }
+  const closeAtDeadline = (output: ReadableStreamDefaultController<ChatStreamPart>, delay: number) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      cleanup()
+      output.close()
+      void cancelInput()
+    }, delay)
+  }
+
+  return new ReadableStream<ChatStreamPart>({
+    start(output) {
+      if ("idleMs" in limit) {
+        closeAtDeadline(output, limit.idleMs)
+        return
+      }
+
+      const checkStatus = async () => {
+        let terminal = false
+        try {
+          terminal = runStateFromStatus(await limit.run.status).kind === "terminal"
+        } catch {
+          // A temporary status failure should leave playback running.
+        }
+        if (finished) return
+        if (terminal) closeAtDeadline(output, RUN_END_GRACE_MS)
+        else timer = setTimeout(checkStatus, RUN_POLL_MS)
+      }
+      timer = setTimeout(checkStatus, RUN_POLL_MS)
     },
-    async pull(controller) {
-      if (closed) return
-      const next = await reader.read().catch(() => undefined)
-      if (closed) return
-      if (!next || next.done) finish(controller)
-      else controller.enqueue(next.value)
+    async pull(output) {
+      try {
+        const part = await input.read()
+        if (finished) return
+        if (part.done) {
+          cleanup()
+          input.releaseLock()
+          output.close()
+          return
+        }
+        if ("idleMs" in limit) closeAtDeadline(output, limit.idleMs)
+        output.enqueue(part.value)
+      } catch (error) {
+        if (finished) return
+        cleanup()
+        input.releaseLock()
+        if ("idleMs" in limit) output.error(error)
+        else output.close()
+      }
     },
     cancel() {
-      closed = true
-      clearInterval(poll)
-      return reader.cancel().catch(() => {})
-    },
-  })
-}
-
-function closeWhenIdle<T>(idleMs: number): TransformStream<T, T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  return new TransformStream<T, T>({
-    start(controller) {
-      timer = setTimeout(() => controller.terminate(), idleMs)
-    },
-    transform(chunk, controller) {
-      clearTimeout(timer)
-      controller.enqueue(chunk)
-      timer = setTimeout(() => controller.terminate(), idleMs)
-    },
-    flush() {
-      clearTimeout(timer)
+      cleanup()
+      return cancelInput()
     },
   })
 }
